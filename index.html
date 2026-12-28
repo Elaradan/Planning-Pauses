@@ -4,24 +4,27 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pauses">
 <title>Pauses</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;700&family=Barlow+Condensed:wght@900&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font:15px -apple-system,system-ui,sans-serif;background:#1B1B1B;color:#DDD5C6;max-width:560px;margin:auto;padding-bottom:110px}
 header{padding:max(16px,env(safe-area-inset-top)) 24px 8px}h1{display:none}
 header input{background:#2a2a2a;color:#DDD5C6;border:0;border-radius:99px;padding:8px 14px;font:600 16px system-ui;color-scheme:dark}
-.first{padding:8px 24px 12px}
+.first{padding:8px 24px 16px}
 textarea{width:100%;height:110px;border:0;border-radius:14px;background:#2a2a2a;padding:12px;font:16px system-ui;color:#fff;margin-bottom:10px}
 button{border:0;border-radius:99px;padding:14px;font:700 15px system-ui;background:#456347;color:#fff;width:100%}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 24px;padding:9px 0;border-bottom:1px solid #3a362f}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 24px;padding:22px 0;border-bottom:1px solid #3a362f}
 .who{flex:1;min-width:0}
-.who input{width:100%;border:0;background:none;color:inherit;font:700 35px "AvenirNextCondensed-Bold","Avenir Next Condensed","Roboto Condensed",sans-serif;text-transform:uppercase;line-height:0.95;display:block}
-.shift{font-size:13px;margin-top:2px;line-height:1.2}.shift i{font-style:normal;color:#C08A45;margin-right:5px}
-.pills{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.br{position:relative;border-radius:99px;padding:4px 11px;font-weight:700;color:#fff;white-space:nowrap;background:#456347;font-size:11.5px;line-height:1.2}
+.who input{width:100%;border:0;background:none;color:inherit;font:700 30px "AvenirNextCondensed-Bold","Avenir Next Condensed","Roboto Condensed",sans-serif;text-transform:uppercase}
+.shift{font-size:15px}.shift i{font-style:normal;color:#C08A45;margin-right:6px}
+.pills{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.br{position:relative;border-radius:99px;padding:8px 14px;font-weight:700;color:#fff;white-space:nowrap;background:#456347}
 .br.L{background:#A35B2B}
 .br input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
-.warn{color:#F08A7A;font-size:12px;padding:4px 24px}
+.warn{color:#F08A7A;font-size:12px;padding:6px 24px}
 .bar{position:fixed;bottom:0;left:0;right:0;max-width:560px;margin:auto;display:flex;gap:8px;background:#242424;padding:12px 14px max(12px,env(safe-area-inset-bottom))}
+.sheet{position:relative}.sheet canvas{display:block;width:100%}
+.hit{position:absolute;opacity:0;padding:0;border:0;font-size:16px;-webkit-appearance:none}
 </style></head><body>
 <header><h1>Pauses du jour</h1><input type="date" id="date"></header>
 <div class="card first"><textarea id="txt" placeholder="Un employé par ligne :&#10;Nom Prénom 07:00-15:15"></textarea><button id="gen">Calculer les pauses</button></div>
@@ -50,6 +53,7 @@ function check(p,b){
   D.forEach(q=>q!==p&&q.br.forEach(o=>{
     if(over(b,o)<=0)return;
     if(b.t!=="L"&&o.t!=="L")r.push("pauses courtes simultanées avec "+q.n);
+
   }));
   return r;
 }
@@ -61,14 +65,10 @@ function cost(p,b){
     if(b.s%30)c+=200;
     const lunches=others.filter(x=>x.o.t==="L").map(x=>x.o);
     if(lunches.length){
-      const minGap=Math.min(...lunches.map(o=>Math.min(Math.abs(b.s-end(o)),Math.abs(o.s-end(b)))));
-      c+=minGap*4;
-      lunches.forEach(o=>{
-        if(over(b,o)>0)c+=120+over(b,o);
-      });
+      c+=Math.min(...lunches.map(o=>Math.min(Math.abs(b.s-end(o)),Math.abs(o.s-end(b)))))*4;
+      lunches.forEach(o=>{if(over(b,o)>0)c+=120+over(b,o)});
     }
-    const ideal=Math.max(690,Math.min(840,p.s+Math.round((p.e-p.s)/2)-30));
-    c+=Math.abs(b.s-ideal)*0.6;
+    c+=Math.abs(b.s-Math.max(690,Math.min(840,p.s+Math.round((p.e-p.s)/2)-30)))*0.6;
   }else{
     if(b.s-p.s<90)c+=450;
     if(p.e-end(b)<60)c+=400;
@@ -78,9 +78,7 @@ function cost(p,b){
       if(p.s<=510){
         target=L?Math.max(570,Math.min(L.s-90,p.s+180)):Math.max(570,p.s+180);
         if(L&&end(b)>L.s)c+=300;
-      }else if(L){
-        target=(end(L)+p.e)/2;
-      }
+      }else if(L)target=(end(L)+p.e)/2;
     }
     c+=Math.abs(b.s-target)*1.4;
     const gaps=others.filter(x=>x.o.t!=="L").map(x=>Math.min(Math.abs(b.s-end(x.o)),Math.abs(x.o.s-end(b))));
@@ -96,69 +94,100 @@ function plan(p,t){
   }
   if(best)p.br.push(best);
 }
-function generate(){
-  const list=[];
-  $("txt").value.split("\n").forEach(l=>{
-    if(/\brepos\b/i.test(l))return;
-    const m=l.match(/^[^\p{L}]*(.+?)\s*:?\s+(\d{1,2})\s*[:hH]\s*(\d{2})\s*(?:[-–—]|à)\s*(\d{1,2})\s*[:hH]\s*(\d{2})/u);
-    if(m){const s=+m[2]*60+ +m[3],e=+m[4]*60+ +m[5];if(e>s)list.push({n:m[1].trim(),s,e,br:[]})}
+function parse(text){
+  const list=[],bad=[],queue=[];
+  const T="(\\d{1,2})\\s*[:hH.]\\s*(\\d{2})?",S="\\s*(?:[-‐-―−\\/>→]|à|a|to)\\s*";
+  const re=new RegExp(T+S+"(\\d{1,2})(?:\\s*[:hH.]\\s*(\\d{2}))?|(\\d{1,2})[:hH](\\d{2})\\s+(\\d{1,2})[:hH](\\d{2})|\\brepos\\b","gi");
+  const clean=s=>s.replace(/^[^\p{L}]+|[^\p{L}).]+$/gu,"").trim();
+  text.replace(/\p{Cf}/gu,"").replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)&15).replace(/：/g,":").split(/[\r\n;\u2028]+/).forEach(line=>{
+    const found=[...line.matchAll(re)];
+    if(!found.length){const n=clean(line);if(n)queue.push(n);else if(line.trim())bad.push(line);return}
+    let at=0;
+    found.forEach((m,k)=>{
+      let name=clean(line.slice(at,m.index));at=m.index+m[0].length;
+      if(!name&&found.length===1)name=clean(line.slice(at));
+      name=name||queue.shift();
+      if(/^repos$/i.test(m[0]))return;
+      const v=m[1]!==undefined?m.slice(1,5):m.slice(5,9);
+      const s=+v[0]*60+ +(v[1]||0),e=+v[2]*60+ +(v[3]||0);
+      if(name&&e>s&&e<=1440)list.push({n:name,s,e,br:[]});else bad.push(name?name+" "+m[0]:m[0]);
+    });
   });
-  if(!list.length){alert("Aucun horaire reconnu. Format : Nom 07:00-15:15");return}
+  return{list,bad:bad.concat(queue)};
+}
+function generate(){
+  const{list,bad}=parse($("txt").value);
+  if(bad.length)alert("Lignes non reconnues :\n"+bad.join("\n"));
+  if(!list.length){if(!bad.length)alert("Aucun horaire reconnu. Format : Nom 07:00-15:15");return}
   D=list.sort((a,b)=>a.s-b.s||a.e-b.e);
   ["L","S","P"].forEach(t=>D.forEach(p=>{if(need(p).includes(t))plan(p,t)}));
   render();
 }
 const issues=p=>[...new Set(p.br.flatMap(b=>check(p,b)))];
 function note(){
-  const hasWarn=D.some(p=>issues(p).length);
-  return hasWarn?"Certaines contraintes n’ont pas pu être entièrement respectées (voir les alertes ci-dessus).":"";
+  return D.some(p=>issues(p).length)?"Certaines contraintes n’ont pas pu être entièrement respectées (voir les alertes ci-dessus).":"";
 }
 const el=(tag,cls,par,text)=>{const e=document.createElement(tag);e.className=cls;if(text!=null)e.textContent=text;par.appendChild(e);return e};
 const save=()=>{try{localStorage.setItem("pauses-v1",JSON.stringify({D,txt:$("txt").value,date:$("date").value}))}catch(e){}};
 const sorted=p=>[...p.br].sort((a,b)=>a.s-b.s);
 const short=n=>n.trim().split(/\s+/)[0];
-function render(){
-  $("list").innerHTML="";
-  D.forEach(p=>{
-    const row=el("div","row",$("list")),who=el("div","who",row),name=el("input","",who);
-    name.value=p.short??short(p.n);name.onchange=()=>{p.short=name.value;render()};
-    const s=el("div","shift",who);el("i","",s,"◷");s.append(hm(p.s)+"–"+hm(p.e));
-    const pills=el("div","pills",row);
-    sorted(p).forEach(b=>{
-      const pill=el("label","br "+b.t,pills,(b.t==="L"?"Déjeuner ":"Pause ")+range(b));
-      const t=el("input","",pill);t.type="time";t.value=hm(b.s);
-      t.onchange=()=>{if(t.value)b.s=mn(t.value)};t.onblur=render;
-    });
-    const err=issues(p);if(err.length)el("div","warn",$("list"),"! "+err.join(", "));
-  });
-  if(note())el("div","warn",$("list"),note());
-  save();
+const sorted2=p=>[...p.br].sort((a,b)=>(a.t!=="L")-(b.t!=="L")||a.s-b.s);
+const NAMEF=["900","Barlow Condensed"],PILLF=["700","Barlow"],TIMEF=["400","Barlow"];
+/* texte calé sur les dimensions de la maquette : hauteur des capitales + largeur de référence */
+function put(g,text,x,y,[w,f],cap,sample,width,color,right,max){
+  g.font=w+' 100px "'+f+'",sans-serif';
+  g.font=w+" "+100*cap/g.measureText("H").actualBoundingBoxAscent+'px "'+f+'",sans-serif';
+  let k=width/g.measureText(sample).width,len=g.measureText(text).width*k;
+  if(max&&len>max){k*=max/len;len=max}
+  g.save();g.translate(right?x-len:x,y);g.scale(k,1);g.fillStyle=color;g.fillText(text,0,0);g.restore();
+  return len;
 }
-const title=()=>new Date(($("date").value||new Date().toISOString().slice(0,10))+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-function draw(){
-  const W=864,gap=42,h=p=>Math.max(2,p.br.length)*gap+30,H=44+D.reduce((s,p)=>s+h(p),0);
-  const c=document.createElement("canvas");c.width=W*1.5;c.height=H*1.5;const g=c.getContext("2d");g.scale(1.5,1.5);
-  const cond='"AvenirNextCondensed-Bold","Avenir Next Condensed","Roboto Condensed",sans-serif';
+function draw(hits){
+  const W=1932,step=299.4,H=Math.round(Math.max(W,670+(D.length-1)*step));
+  const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
   g.fillStyle="#1B1B1B";g.fillRect(0,0,W,H);
-  let y=22;
   D.forEach((p,i)=>{
-    const mid=y+h(p)/2;
-    g.textAlign="left";g.fillStyle="#DDD5C6";g.font="700 58px "+cond;g.fillText((p.short??short(p.n)).toUpperCase(),58,mid-12,460);
-    g.font="400 22px -apple-system,system-ui,sans-serif";g.fillText(hm(p.s)+"–"+hm(p.e),90,mid+26);
-    g.strokeStyle="#C08A45";g.lineWidth=2;g.beginPath();g.arc(69,mid+19,9,0,7);g.moveTo(69,mid+13.5);g.lineTo(69,mid+19);g.lineTo(73.5,mid+22);g.stroke();
-    const list=sorted(p),pillH=33,r=16.5;let py=mid-(list.length*gap-(gap-pillH))/2;
-    list.forEach(b=>{
-      const s=(b.t==="L"?"Déjeuner ":"Pause ")+range(b);g.font="700 17px -apple-system,system-ui,sans-serif";
-      const w=g.measureText(s).width+28,x=W-58-w;
-      g.fillStyle=b.t==="L"?"#A35B2B":"#456347";g.beginPath();
-      g.arc(x+r,py+r,r,Math.PI/2,Math.PI*1.5);g.arc(x+w-r,py+r,r,-Math.PI/2,Math.PI/2);g.fill();
-      g.fillStyle="#fff";g.textAlign="left";g.fillText(s,x+14,py+22.5);py+=gap;
+    const y=245+i*step,label=(p.short??short(p.n)).toUpperCase();
+    const nw=put(g,label,197,y+120,NAMEF,120,"RAMIN",396,"#D6D0C4",false,920);
+    put(g,hm(p.s)+" – "+hm(p.e),197,y+181,TIMEF,36,"07:30 – 15:30",278,"#D6D0C4");
+    if(hits)hits.push({p,x:197,y,w:nw,h:120});
+    const list=sorted2(p);
+    list.forEach((b,j)=>{
+      const top=y+(list.length===1?48:-4+j*100),s=(b.t==="L"?"Déjeuner ":"Pause ")+hm(b.s)+" – "+hm(end(b));
+      g.font="800 10px sans-serif";
+      const probe=document.createElement("canvas").getContext("2d");
+      const tw=put(probe,s,0,0,PILLF,36,"Déjeuner 17:15 – 17:30",481,"#000");
+      const w=tw+57,x=1739-w,r=42.5;
+      g.fillStyle=b.t==="L"?"#A35E2D":"#46694B";g.beginPath();
+      g.arc(x+r,top+r,r,Math.PI/2,Math.PI*1.5);g.arc(1739-r,top+r,r,-Math.PI/2,Math.PI/2);g.fill();
+      put(g,s,1710,top+60,PILLF,36,"Déjeuner 17:15 – 17:30",481,"#D6D0C4",true);
+      if(hits)hits.push({p,b,x,y:top,w,h:85});
     });
-    y+=h(p);
-    if(i<D.length-1){g.fillStyle="#3a362f";g.fillRect(58,y,W-116,1)}
+    if(i<D.length-1){
+      const l=g.createLinearGradient(540,0,1390,0);
+      l.addColorStop(0,"#1B1B1B");l.addColorStop(.5,"#454545");l.addColorStop(1,"#1B1B1B");
+      g.fillStyle=l;g.fillRect(540,y+218,850,3);
+    }
   });
   return c;
 }
+function render(){
+  const list=$("list");list.innerHTML="";
+  if(D.length){
+    const wrap=el("div","sheet",list),hits=[],c=draw(hits);wrap.appendChild(c);
+    hits.forEach(a=>{
+      const o=el(a.b?"input":"button","hit",wrap);
+      Object.assign(o.style,{left:a.x/c.width*100+"%",top:(a.y-7)/c.height*100+"%",width:a.w/c.width*100+"%",height:(a.h+14)/c.height*100+"%"});
+      if(a.b){o.type="time";o.value=hm(a.b.s);o.onchange=()=>{if(o.value)a.b.s=mn(o.value)};o.onblur=render}
+      else o.onclick=()=>{const n=prompt("Prénom",a.p.short??short(a.p.n));if(n){a.p.short=n;render()}};
+    });
+  }
+  D.forEach(p=>{const err=issues(p);if(err.length)el("div","warn",list,"! "+(p.short??short(p.n))+" : "+err.join(", "))});
+  if(note())el("div","warn",list,note());
+  if(D.length)el("div","warn",list,D.length+" employés reconnus · version 3").style.color="#8a857a";
+  save();
+}
+const title=()=>new Date(($("date").value||new Date().toISOString().slice(0,10))+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 function send(bin,fileName,type){
   const file=new File([Uint8Array.from(bin,q=>q.charCodeAt(0))],fileName,{type});
   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});
@@ -187,4 +216,5 @@ $("gen").onclick=generate;$("date").onchange=save;
 try{const v=JSON.parse(localStorage.getItem("pauses-v1"));if(v){D=v.D||[];$("txt").value=v.txt||"";$("date").value=v.date||""}}catch(e){}
 if(!$("date").value)$("date").value=new Date().toLocaleDateString("en-CA");
 render();
+Promise.all(['900 100px "Barlow Condensed"','400 100px Barlow','700 100px Barlow'].map(f=>document.fonts.load(f))).then(render,render);
 </script></body></html>
