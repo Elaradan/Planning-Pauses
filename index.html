@@ -50,7 +50,6 @@ function check(p,b){
   D.forEach(q=>q!==p&&q.br.forEach(o=>{
     if(over(b,o)<=0)return;
     if(b.t!=="L"&&o.t!=="L")r.push("pauses courtes simultanées avec "+q.n);
-    if(b.t==="L"&&o.t==="L"&&(over(b,o)>30||c<1))r.push("déjeuners superposés avec "+q.n);
   }));
   return r;
 }
@@ -60,25 +59,32 @@ function cost(p,b){
   const others=D.filter(q=>q!==p).flatMap(q=>q.br.map(o=>({o,q})));
   if(b.t==="L"){
     if(b.s%30)c+=200;
-    let prev=0;
-    others.forEach(({o,q})=>{if(o.t!=="L")return;
-      if(over(b,o)>0)c+=500+over(b,o);
-      if((q.s<p.s&&o.s>b.s)||(q.s>p.s&&o.s<b.s))c+=150;
-      prev=Math.max(prev,end(o));
-    });
-    c+=Math.abs(b.s-(prev||Math.max(690,Math.min(840,p.s+300))));
+    const lunches=others.filter(x=>x.o.t==="L").map(x=>x.o);
+    if(lunches.length){
+      const minGap=Math.min(...lunches.map(o=>Math.min(Math.abs(b.s-end(o)),Math.abs(o.s-end(b)))));
+      c+=minGap*4;
+      lunches.forEach(o=>{
+        if(over(b,o)>0)c+=120+over(b,o);
+      });
+    }
+    const ideal=Math.max(690,Math.min(840,p.s+Math.round((p.e-p.s)/2)-30));
+    c+=Math.abs(b.s-ideal)*0.6;
   }else{
-    if(b.s-p.s<90)c+=400;
+    if(b.s-p.s<90)c+=450;
     if(p.e-end(b)<60)c+=400;
     const L=p.br.find(x=>x.t==="L");
     let target=(p.s+p.e)/2;
     if(b.t==="S"){
-      if(p.s<=510){target=Math.max(570,p.s+150);if(L&&b.s>L.s)c+=100}
-      else if(L)target=(end(L)+p.e)/2;
+      if(p.s<=510){
+        target=L?Math.max(570,Math.min(L.s-90,p.s+180)):Math.max(570,p.s+180);
+        if(L&&end(b)>L.s)c+=300;
+      }else if(L){
+        target=(end(L)+p.e)/2;
+      }
     }
-    c+=Math.abs(b.s-target);
+    c+=Math.abs(b.s-target)*1.4;
     const gaps=others.filter(x=>x.o.t!=="L").map(x=>Math.min(Math.abs(b.s-end(x.o)),Math.abs(x.o.s-end(b))));
-    if(gaps.length)c+=Math.min(120,Math.min(...gaps))*3;
+    if(gaps.length)c+=Math.min(60,Math.min(...gaps))*1.2;
   }
   return c;
 }
@@ -93,8 +99,9 @@ function plan(p,t){
 function generate(){
   const list=[];
   $("txt").value.split("\n").forEach(l=>{
+    if(/\brepos\b/i.test(l))return;
     const m=l.match(/^[^\p{L}]*(.+?)\s*:?\s+(\d{1,2})\s*[:hH]\s*(\d{2})\s*(?:[-–—]|à)\s*(\d{1,2})\s*[:hH]\s*(\d{2})/u);
-    if(m){const s=+m[2]*60+ +m[3],e=+m[4]*60+ +m[5];if(e>s)list.push({n:m[1],s,e,br:[]})}
+    if(m){const s=+m[2]*60+ +m[3],e=+m[4]*60+ +m[5];if(e>s)list.push({n:m[1].trim(),s,e,br:[]})}
   });
   if(!list.length){alert("Aucun horaire reconnu. Format : Nom 07:00-15:15");return}
   D=list.sort((a,b)=>a.s-b.s||a.e-b.e);
@@ -103,8 +110,8 @@ function generate(){
 }
 const issues=p=>[...new Set(p.br.flatMap(b=>check(p,b)))];
 function note(){
-  const s=D.flatMap(p=>p.br.filter(b=>b.t!=="L")).sort((a,b)=>a.s-b.s);
-  return s.some((b,i)=>i&&b.s!==end(s[i-1]))?"Les pauses courtes ne sont pas toutes consécutives (contraintes d’horaires).":"";
+  const hasWarn=D.some(p=>issues(p).length);
+  return hasWarn?"Certaines contraintes n’ont pas pu être entièrement respectées (voir les alertes ci-dessus).":"";
 }
 const el=(tag,cls,par,text)=>{const e=document.createElement(tag);e.className=cls;if(text!=null)e.textContent=text;par.appendChild(e);return e};
 const save=()=>{try{localStorage.setItem("pauses-v1",JSON.stringify({D,txt:$("txt").value,date:$("date").value}))}catch(e){}};
@@ -173,7 +180,7 @@ $("pdf").onclick=()=>{
 };
 $("copy").onclick=()=>{
   if(!ready())return;
-  const t=title()+"\n\n"+D.map(p=>p.n+" ("+hm(p.s)+"–"+hm(p.e)+") : "+(sorted(p).map(range).join(", ")||"aucune pause")).join("\n");
+  const t=title()+"\n\n"+D.map(p=>(p.short??short(p.n))+" ("+hm(p.s)+"–"+hm(p.e)+") : "+(sorted(p).map(range).join(", ")||"aucune pause")).join("\n");
   navigator.clipboard.writeText(t).then(()=>alert("Texte copié"),()=>alert(t));
 };
 $("gen").onclick=generate;$("date").onchange=save;
