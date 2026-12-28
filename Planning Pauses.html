@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pauses">
+<title>Pauses</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px -apple-system,system-ui,sans-serif;background:#1B1B1B;color:#DDD5C6;max-width:560px;margin:auto;padding-bottom:110px}
+header{padding:max(16px,env(safe-area-inset-top)) 24px 8px}h1{display:none}
+header input{background:#2a2a2a;color:#DDD5C6;border:0;border-radius:99px;padding:8px 14px;font:600 16px system-ui;color-scheme:dark}
+.first{padding:8px 24px 16px}
+textarea{width:100%;height:110px;border:0;border-radius:14px;background:#2a2a2a;padding:12px;font:16px system-ui;color:#fff;margin-bottom:10px}
+button{border:0;border-radius:99px;padding:14px;font:700 15px system-ui;background:#456347;color:#fff;width:100%}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 24px;padding:22px 0;border-bottom:1px solid #3a362f}
+.who{flex:1;min-width:0}
+.who input{width:100%;border:0;background:none;color:inherit;font:700 30px "AvenirNextCondensed-Bold","Avenir Next Condensed","Roboto Condensed",sans-serif;text-transform:uppercase}
+.shift{font-size:15px}.shift i{font-style:normal;color:#C08A45;margin-right:6px}
+.pills{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.br{position:relative;border-radius:99px;padding:8px 14px;font-weight:700;color:#fff;white-space:nowrap;background:#456347}
+.br.L{background:#A35B2B}
+.br input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
+.warn{color:#F08A7A;font-size:12px;padding:6px 24px}
+.bar{position:fixed;bottom:0;left:0;right:0;max-width:560px;margin:auto;display:flex;gap:8px;background:#242424;padding:12px 14px max(12px,env(safe-area-inset-bottom))}
+</style></head><body>
+<header><h1>Pauses du jour</h1><input type="date" id="date"></header>
+<div class="card first"><textarea id="txt" placeholder="Un employé par ligne :&#10;Nom Prénom 07:00-15:15"></textarea><button id="gen">Calculer les pauses</button></div>
+<div id="list"></div>
+<div class="bar"><button id="img">Image</button><button id="pdf">PDF</button><button id="copy">Copier le texte</button></div>
+<script>
+const $=i=>document.getElementById(i);
+const DUR={L:60,S:15,P:20},NAME={L:"Déjeuner",S:"Pause 15 min",P:"Pause 20 min"};
+const mn=t=>{const[h,m]=t.split(":");return h*60+ +m},hm=m=>String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const end=b=>b.s+DUR[b.t],over=(a,b)=>Math.min(end(a),end(b))-Math.max(a.s,b.s),range=b=>hm(b.s)+"–"+hm(end(b));
+const need=p=>p.e-p.s>=420?["L","S"]:p.e-p.s>=300?["P"]:[];
+let D=[];
+function cover(p,b){
+  let min=99;
+  for(let t=b.s;t<end(b);t+=5)min=Math.min(min,D.filter(q=>q.s<=t&&q.e>t&&!(q===p?[b]:q.br).some(y=>y.s<=t&&end(y)>t)).length);
+  return min;
+}
+function check(p,b){
+  const r=[],c=cover(p,b);
+  if(b.s<570)r.push("pause avant 09:30");
+  if(b.s<p.s||end(b)>p.e)r.push("pause hors du service");
+  if(b.t==="L"&&(b.s<690||end(b)>900))r.push("déjeuner hors 11:30–15:00");
+  if(b.t==="L"&&(b.s-p.s<90||p.e-end(b)<90))r.push("déjeuner à moins de 1 h 30 du début ou de la fin");
+  p.br.forEach(o=>{if(o.t!==b.t&&Math.max(o.s-end(b),b.s-end(o))<90)r.push("moins de 1 h 30 entre deux pauses")});
+  if(c<1)r.push("entrepôt sans personne");
+  D.forEach(q=>q!==p&&q.br.forEach(o=>{
+    if(over(b,o)<=0)return;
+    if(b.t!=="L"&&o.t!=="L")r.push("pauses courtes simultanées avec "+q.n);
+    if(b.t==="L"&&o.t==="L"&&(over(b,o)>30||c<1))r.push("déjeuners superposés avec "+q.n);
+  }));
+  return r;
+}
+function cost(p,b){
+  let c=check(p,b).length*10000;
+  if(cover(p,b)<2)c+=80;
+  const others=D.filter(q=>q!==p).flatMap(q=>q.br.map(o=>({o,q})));
+  if(b.t==="L"){
+    if(b.s%30)c+=200;
+    let prev=0;
+    others.forEach(({o,q})=>{if(o.t!=="L")return;
+      if(over(b,o)>0)c+=500+over(b,o);
+      if((q.s<p.s&&o.s>b.s)||(q.s>p.s&&o.s<b.s))c+=150;
+      prev=Math.max(prev,end(o));
+    });
+    c+=Math.abs(b.s-(prev||Math.max(690,Math.min(840,p.s+300))));
+  }else{
+    if(b.s-p.s<90)c+=400;
+    if(p.e-end(b)<60)c+=400;
+    const L=p.br.find(x=>x.t==="L");
+    let target=(p.s+p.e)/2;
+    if(b.t==="S"){
+      if(p.s<=510){target=Math.max(570,p.s+150);if(L&&b.s>L.s)c+=100}
+      else if(L)target=(end(L)+p.e)/2;
+    }
+    c+=Math.abs(b.s-target);
+    const gaps=others.filter(x=>x.o.t!=="L").map(x=>Math.min(Math.abs(b.s-end(x.o)),Math.abs(x.o.s-end(b))));
+    if(gaps.length)c+=Math.min(120,Math.min(...gaps))*3;
+  }
+  return c;
+}
+function plan(p,t){
+  let best,score=1e12;
+  for(let s=p.s;s<=p.e-DUR[t];s+=5){
+    const b={t,s};p.br.push(b);const c=cost(p,b);p.br.pop();
+    if(c<score){score=c;best=b}
+  }
+  if(best)p.br.push(best);
+}
+function generate(){
+  const list=[];
+  $("txt").value.split("\n").forEach(l=>{
+    const m=l.match(/^[^\p{L}]*(.+?)\s*:?\s+(\d{1,2})\s*[:hH]\s*(\d{2})\s*(?:[-–—]|à)\s*(\d{1,2})\s*[:hH]\s*(\d{2})/u);
+    if(m){const s=+m[2]*60+ +m[3],e=+m[4]*60+ +m[5];if(e>s)list.push({n:m[1],s,e,br:[]})}
+  });
+  if(!list.length){alert("Aucun horaire reconnu. Format : Nom 07:00-15:15");return}
+  D=list.sort((a,b)=>a.s-b.s||a.e-b.e);
+  ["L","S","P"].forEach(t=>D.forEach(p=>{if(need(p).includes(t))plan(p,t)}));
+  render();
+}
+const issues=p=>[...new Set(p.br.flatMap(b=>check(p,b)))];
+function note(){
+  const s=D.flatMap(p=>p.br.filter(b=>b.t!=="L")).sort((a,b)=>a.s-b.s);
+  return s.some((b,i)=>i&&b.s!==end(s[i-1]))?"Les pauses courtes ne sont pas toutes consécutives (contraintes d’horaires).":"";
+}
+const el=(tag,cls,par,text)=>{const e=document.createElement(tag);e.className=cls;if(text!=null)e.textContent=text;par.appendChild(e);return e};
+const save=()=>{try{localStorage.setItem("pauses-v1",JSON.stringify({D,txt:$("txt").value,date:$("date").value}))}catch(e){}};
+const sorted=p=>[...p.br].sort((a,b)=>a.s-b.s);
+const short=n=>n.trim().split(/\s+/)[0];
+function render(){
+  $("list").innerHTML="";
+  D.forEach(p=>{
+    const row=el("div","row",$("list")),who=el("div","who",row),name=el("input","",who);
+    name.value=p.short??short(p.n);name.onchange=()=>{p.short=name.value;render()};
+    const s=el("div","shift",who);el("i","",s,"◷");s.append(hm(p.s)+"–"+hm(p.e));
+    const pills=el("div","pills",row);
+    sorted(p).forEach(b=>{
+      const pill=el("label","br "+b.t,pills,(b.t==="L"?"Déjeuner ":"Pause ")+range(b));
+      const t=el("input","",pill);t.type="time";t.value=hm(b.s);
+      t.onchange=()=>{if(t.value)b.s=mn(t.value)};t.onblur=render;
+    });
+    const err=issues(p);if(err.length)el("div","warn",$("list"),"! "+err.join(", "));
+  });
+  if(note())el("div","warn",$("list"),note());
+  save();
+}
+const title=()=>new Date(($("date").value||new Date().toISOString().slice(0,10))+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+function draw(){
+  const W=864,h=p=>Math.max(2,p.br.length)*54+56,H=80+D.reduce((s,p)=>s+h(p),0);
+  const c=document.createElement("canvas");c.width=W*1.5;c.height=H*1.5;const g=c.getContext("2d");g.scale(1.5,1.5);
+  const cond='"AvenirNextCondensed-Bold","Avenir Next Condensed","Roboto Condensed",sans-serif';
+  g.fillStyle="#1B1B1B";g.fillRect(0,0,W,H);
+  let y=40;
+  D.forEach((p,i)=>{
+    const mid=y+h(p)/2;
+    g.textAlign="left";g.fillStyle="#DDD5C6";g.font="700 48px "+cond;g.fillText((p.short??short(p.n)).toUpperCase(),58,mid,420);
+    g.font="400 24px -apple-system,system-ui,sans-serif";g.fillText(hm(p.s)+"–"+hm(p.e),90,mid+40);
+    g.strokeStyle="#C08A45";g.lineWidth=2;g.beginPath();g.arc(69,mid+32,10,0,7);g.moveTo(69,mid+26);g.lineTo(69,mid+32);g.lineTo(74,mid+35);g.stroke();
+    const list=sorted(p);let py=mid-(list.length*54-12)/2;
+    list.forEach(b=>{
+      const s=(b.t==="L"?"Déjeuner ":"Pause ")+range(b);g.font="700 23px -apple-system,system-ui,sans-serif";
+      const w=g.measureText(s).width+32,x=W-58-w;
+      g.fillStyle=b.t==="L"?"#A35B2B":"#456347";g.beginPath();
+      g.arc(x+21,py+21,21,Math.PI/2,Math.PI*1.5);g.arc(x+w-21,py+21,21,-Math.PI/2,Math.PI/2);g.fill();
+      g.fillStyle="#fff";g.textAlign="left";g.fillText(s,x+16,py+29);py+=54;
+    });
+    y+=h(p);
+    if(i<D.length-1){g.fillStyle="#3a362f";g.fillRect(58,y,W-116,1)}
+  });
+  return c;
+}
+function send(bin,fileName,type){
+  const file=new File([Uint8Array.from(bin,q=>q.charCodeAt(0))],fileName,{type});
+  if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=fileName;a.click()}
+}
+const ready=()=>D.length||alert("Calculez d’abord les pauses.");
+$("img").onclick=()=>{if(ready())send(atob(draw().toDataURL("image/png").split(",")[1]),"pauses.png","image/png")};
+$("pdf").onclick=()=>{
+  if(!ready())return;
+  const c=draw(),img=atob(c.toDataURL("image/jpeg",.92).split(",")[1]),w=c.width/2,h=c.height/2,cmd="q "+w+" 0 0 "+h+" 0 0 cm /I Do Q";
+  const objs=["<</Type/Catalog/Pages 2 0 R>>","<</Type/Pages/Kids[3 0 R]/Count 1>>",
+  "<</Type/Page/Parent 2 0 R/MediaBox[0 0 "+w+" "+h+"]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>",
+  "<</Type/XObject/Subtype/Image/Width "+c.width+"/Height "+c.height+"/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length "+img.length+">>\nstream\n"+img+"\nendstream",
+  "<</Length "+cmd.length+">>\nstream\n"+cmd+"\nendstream"];
+  let out="%PDF-1.4\n";const off=objs.map((o,i)=>{const at=out.length;out+=(i+1)+" 0 obj\n"+o+"\nendobj\n";return at});
+  const x=out.length;
+  out+="xref\n0 6\n0000000000 65535 f \n"+off.map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n"+x+"\n%%EOF";
+  send(out,"pauses.pdf","application/pdf");
+};
+$("copy").onclick=()=>{
+  if(!ready())return;
+  const t=title()+"\n\n"+D.map(p=>p.n+" ("+hm(p.s)+"–"+hm(p.e)+") : "+(sorted(p).map(range).join(", ")||"aucune pause")).join("\n");
+  navigator.clipboard.writeText(t).then(()=>alert("Texte copié"),()=>alert(t));
+};
+$("gen").onclick=generate;$("date").onchange=save;
+try{const v=JSON.parse(localStorage.getItem("pauses-v1"));if(v){D=v.D||[];$("txt").value=v.txt||"";$("date").value=v.date||""}}catch(e){}
+if(!$("date").value)$("date").value=new Date().toLocaleDateString("en-CA");
+render();
+</script></body></html>
