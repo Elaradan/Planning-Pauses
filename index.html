@@ -139,7 +139,7 @@ const save=()=>{try{localStorage.setItem("pauses-v1",JSON.stringify({D,edited,da
 const sorted=p=>[...p.br].sort((a,b)=>a.s-b.s);
 const short=n=>n.trim().split(/\s+/)[0];
 const sorted2=p=>[...p.br].sort((a,b)=>(a.t!=="L")-(b.t!=="L")||a.s-b.s);
-const NAMEF=["900","Barlow Condensed"],PILLF=["700","Barlow"],TIMEF=["400","Barlow Condensed"];
+const NAMEF=["900","Barlow Condensed"],PILLF=["700","Barlow"],TIMEF=["400","Barlow"];
 /* texte calé sur les dimensions de la maquette : hauteur des capitales + largeur de référence */
 function put(g,text,x,y,[w,f],cap,sample,width,color,right,max){
   g.font=w+' 100px "'+f+'",sans-serif';
@@ -150,30 +150,63 @@ function put(g,text,x,y,[w,f],cap,sample,width,color,right,max){
   return len;
 }
 function draw(hits){
-  const W=1000,head=120,panelH=330,H=head+D.length*panelH+45;
+  const W=1200,axisLeft=105,axisRight=1170,top=205,bottom=1450;
+  const H=bottom+85;
   const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
   g.fillStyle="#1B1B1B";g.fillRect(0,0,W,H);
-  g.fillStyle="#D6D0C4";g.font="700 32px Barlow,sans-serif";g.fillText(title().toUpperCase(),55,65);
-  const start=360,endDay=1260,axisX=455,axisTop=112,axisBottom=292;
-  D.forEach((p,i)=>{
-    const y=head+i*panelH, label=(p.short??short(p.n)).toUpperCase();
-    g.fillStyle="#D6D0C4";g.font="900 58px 'Barlow Condensed',sans-serif";g.fillText(label,55,y+62,390);
-    g.font="400 34px 'Barlow Condensed',sans-serif";g.fillStyle="#D6D0C4";g.fillText(hm(p.s)+" – "+hm(p.e),55,y+103,390);
-    if(hits)hits.push({p,x:55,y:y+8,w:390,h:105});
-    const Y=m=>y+axisTop+(m-start)/(endDay-start)*(axisBottom-axisTop);
-    g.strokeStyle="#55565C";g.lineWidth=5;g.beginPath();g.moveTo(axisX,Y(p.s));g.lineTo(axisX,Y(p.e));g.stroke();
-    g.fillStyle="#D6D0C4";g.beginPath();g.arc(axisX,Y(p.s),7,0,Math.PI*2);g.fill();g.beginPath();g.arc(axisX,Y(p.e),7,0,Math.PI*2);g.fill();
-    g.font="700 20px Barlow,sans-serif";g.textAlign="right";g.fillStyle="#8B867D";
-    for(let t=420;t<=1260;t+=120){const yy=Y(t);g.fillText(hm(t),axisX-28,yy+7);g.strokeStyle="#393939";g.lineWidth=1;g.beginPath();g.moveTo(axisX-15,yy);g.lineTo(axisX+15,yy);g.stroke()}
-    sorted2(p).forEach((b,j)=>{
-      const yy=Y(b.s), color=b.t==="L"?"#55565C":"#434E78";
-      const text=(b.t==="L"?"Déjeuner":"Pause")+"  "+hm(b.s)+" – "+hm(end(b));
-      const bx=535,bw=390,bh=54,by=Math.max(y+116,Math.min(y+axisBottom-28,yy-27));
-      g.fillStyle=color;g.beginPath();g.roundRect(bx,by,bw,bh,27);g.fill();
-      g.fillStyle="#D6D0C4";g.font="700 27px Barlow Condensed,sans-serif";g.textAlign="left";g.fillText(text,bx+22,by+36,bw-44);
-      if(hits)hits.push({p,b,x:bx,y:by,w:bw,h:bh});
+  g.fillStyle="#D6D0C4";g.font="700 32px Barlow,sans-serif";g.textAlign="left";g.fillText(title().toUpperCase(),55,62);
+  const t0=Math.floor(Math.min(...D.map(p=>p.s))/60)*60;
+  const t1=Math.ceil(Math.max(...D.map(p=>p.e))/60)*60;
+  const Y=m=>top+(m-t0)/(t1-t0)*(bottom-top);
+  const n=D.length,colW=(axisRight-axisLeft)/n;
+  const ordered=[...D].sort((a,b)=>a.s-b.s||a.e-b.e);
+
+  // Shared vertical time axis for every employee.
+  g.strokeStyle="#55565C";g.lineWidth=3;g.beginPath();g.moveTo(axisLeft,top);g.lineTo(axisLeft,bottom);g.stroke();
+  for(let t=t0;t<=t1;t+=60){
+    const y=Y(t);
+    g.strokeStyle="#343434";g.lineWidth=1;g.beginPath();g.moveTo(axisLeft,y);g.lineTo(axisRight,y);g.stroke();
+    if((t-t0)%120===0){
+      g.fillStyle="#8b867d";g.font="700 25px 'Barlow Condensed',sans-serif";g.textAlign="right";g.fillText(hm(t),axisLeft-18,y+8);
+    }
+  }
+
+  ordered.forEach((p,i)=>{
+    const x=axisLeft+i*colW,cx=x+colW/2,label=(p.short??short(p.n)).toUpperCase();
+
+    // Employee heading and shift range.
+    g.textAlign="center";g.fillStyle="#D6D0C4";
+    let nameSize=Math.min(54,Math.max(30,colW*0.43));
+    g.font=`900 ${nameSize}px 'Barlow Condensed',sans-serif`;
+    g.fillText(label,cx,112,colW-10);
+    g.font="400 25px 'Barlow Condensed',sans-serif";g.fillStyle="#C08A45";
+    g.fillText(hm(p.s)+"–"+hm(p.e),cx,151,colW-8);
+    if(hits)hits.push({p,x:x+4,y:72,w:colW-8,h:92});
+
+    // Work interval, then break/lunch intervals, all positioned on the same time scale.
+    const barW=Math.min(78,colW*.56),barX=cx-barW/2;
+    g.fillStyle="#3a3a3a";g.fillRect(barX,Y(p.s),barW,Y(p.e)-Y(p.s));
+    g.fillStyle="#D6D0C4";
+    g.beginPath();g.arc(cx,Y(p.s),6,0,Math.PI*2);g.fill();
+    g.beginPath();g.arc(cx,Y(p.e),6,0,Math.PI*2);g.fill();
+
+    sorted2(p).forEach(b=>{
+      const yy=Y(b.s),hh=Math.max(15,Y(end(b))-yy),bw=Math.min(112,colW-12),bx=cx-bw/2;
+      g.fillStyle=b.t==="L"?"#55565C":"#434E78";
+      g.fillRect(bx,yy,bw,hh);
+
+      // Time label is placed beside the marker to remain readable even for short breaks.
+      g.fillStyle="#D6D0C4";g.font="700 23px 'Barlow Condensed',sans-serif";g.textAlign="center";
+      const txt=hm(b.s)+"–"+hm(end(b));
+      const ty=Math.max(top+24,Math.min(bottom-12,yy-9));
+      g.fillText(txt,cx,ty,colW-6);
+      if(hits)hits.push({p,b,x:bx,y:yy-8,w:bw,h:Math.max(hh+16,32)});
     });
-    if(i<D.length-1){const l=g.createLinearGradient(55,0,945,0);l.addColorStop(0,"#1B1B1B");l.addColorStop(.5,"#454545");l.addColorStop(1,"#1B1B1B");g.fillStyle=l;g.fillRect(55,y+panelH-18,890,2)}
+
+    if(i>0){
+      g.strokeStyle="#343434";g.lineWidth=1;g.beginPath();
+      g.moveTo(x,top-75);g.lineTo(x,bottom);g.stroke();
+    }
   });
   g.textAlign="left";
   return c;
@@ -184,12 +217,26 @@ function render(){
     const wrap=el("div","sheet",list),hits=[],c=draw(hits);wrap.appendChild(c);
     hits.forEach(a=>{
       const o=el(a.b?"input":"button","hit",wrap);
-      Object.assign(o.style,{left:a.x/c.width*100+"%",top:(a.y-7)/c.height*100+"%",width:a.w/c.width*100+"%",height:(a.h+14)/c.height*100+"%"});
-      if(a.b){o.type="time";o.value=hm(a.b.s);o.onchange=()=>{if(o.value&&mn(o.value)!==a.b.s){a.b.s=mn(o.value);edited=true}};o.onblur=render}
-      else o.onclick=()=>{const n=prompt("Prénom",a.p.short??short(a.p.n));if(n){a.p.short=n;edited=true;render()}};
+      Object.assign(o.style,{
+        left:a.x/c.width*100+"%",
+        top:(a.y-7)/c.height*100+"%",
+        width:a.w/c.width*100+"%",
+        height:(a.h+14)/c.height*100+"%"
+      });
+      if(a.b){
+        o.type="time";o.value=hm(a.b.s);
+        o.onchange=()=>{if(o.value&&mn(o.value)!==a.b.s){a.b.s=mn(o.value);edited=true}};
+        o.onblur=render;
+      }else o.onclick=()=>{
+        const n=prompt("Prénom",a.p.short??short(a.p.n));
+        if(n){a.p.short=n;edited=true;render()}
+      };
     });
   }
-  D.forEach(p=>{const err=issues(p);if(err.length)el("div","warn",list,"! "+(p.short??short(p.n))+" : "+err.join(", "))});
+  D.forEach(p=>{
+    const err=issues(p);
+    if(err.length)el("div","warn",list,"! "+(p.short??short(p.n))+" : "+err.join(", "));
+  });
   if(note())el("div","warn",list,note());
   save();
 }
@@ -197,10 +244,15 @@ const title=()=>new Date(($("date").value||new Date().toISOString().slice(0,10))
 function send(bin,fileName,type){
   const file=new File([Uint8Array.from(bin,q=>q.charCodeAt(0))],fileName,{type});
   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});
-  else{const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=fileName;a.click()}
+  else{
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(file);a.download=fileName;a.click();
+  }
 }
 const ready=()=>D.length||alert("Calculez d’abord les pauses.");
-$("img").onclick=()=>{if(ready())send(atob(draw().toDataURL("image/png").split(",")[1]),"pauses.png","image/png")};
+$("img").onclick=()=>{
+  if(ready())send(atob(draw().toDataURL("image/png").split(",")[1]),"pauses.png","image/png");
+};
 $("pdf").onclick=()=>{
   if(!ready())return;
   const c=draw(),img=atob(c.toDataURL("image/jpeg",.92).split(",")[1]),w=c.width/2,h=c.height/2,cmd="q "+w+" 0 0 "+h+" 0 0 cm /I Do Q";
@@ -208,7 +260,10 @@ $("pdf").onclick=()=>{
   "<</Type/Page/Parent 2 0 R/MediaBox[0 0 "+w+" "+h+"]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>",
   "<</Type/XObject/Subtype/Image/Width "+c.width+"/Height "+c.height+"/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length "+img.length+">>\nstream\n"+img+"\nendstream",
   "<</Length "+cmd.length+">>\nstream\n"+cmd+"\nendstream"];
-  let out="%PDF-1.4\n";const off=objs.map((o,i)=>{const at=out.length;out+=(i+1)+" 0 obj\n"+o+"\nendobj\n";return at});
+  let out="%PDF-1.4\n";
+  const off=objs.map((o,i)=>{
+    const at=out.length;out+=(i+1)+" 0 obj\n"+o+"\nendobj\n";return at;
+  });
   const x=out.length;
   out+="xref\n0 6\n0000000000 65535 f \n"+off.map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n"+x+"\n%%EOF";
   send(out,"pauses.pdf","application/pdf");
@@ -218,11 +273,18 @@ $("copy").onclick=()=>{
   const t=title()+"\n\n"+D.map(p=>(p.short??short(p.n))+" ("+hm(p.s)+"–"+hm(p.e)+") : "+(sorted(p).map(range).join(", ")||"aucune pause")).join("\n");
   navigator.clipboard.writeText(t).then(()=>alert("Texte copié"),()=>alert(t));
 };
-$("gen").onclick=generate;$("date").onchange=render;
-try{const v=JSON.parse(localStorage.getItem("pauses-v1"));if(v){D=v.D||[];edited=!!v.edited;$("date").value=v.date||""}}catch(e){}
-try{team=JSON.parse(localStorage.getItem("pauses-team"))||D.map(p=>({n:p.n,s:hm(p.s),e:hm(p.e),on:true}))}catch(e){}
+$("gen").onclick=generate;
+$("date").onchange=render;
+try{
+  const v=JSON.parse(localStorage.getItem("pauses-v1"));
+  if(v){D=v.D||[];edited=!!v.edited;$("date").value=v.date||""}
+}catch(e){}
+try{
+  team=JSON.parse(localStorage.getItem("pauses-team"))||D.map(p=>({n:p.n,s:hm(p.s),e:hm(p.e),on:true}));
+}catch(e){}
 sortTeam();renderTeam();
-$("addBtn").onclick=add;$("new").onkeydown=e=>{if(e.key==="Enter")add()};
+$("addBtn").onclick=add;
+$("new").onkeydown=e=>{if(e.key==="Enter")add()};
 if(!$("date").value)$("date").value=new Date().toLocaleDateString("en-CA");
 render();
 Promise.all(['900 100px "Barlow Condensed"','400 100px Barlow','700 100px Barlow'].map(f=>document.fonts.load(f))).then(render,render);
