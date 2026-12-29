@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -60,6 +59,7 @@ function check(p,b){
   D.forEach(q=>q!==p&&q.br.forEach(o=>{
     if(over(b,o)<=0)return;
     if(b.t!=="L"&&o.t!=="L")r.push("pauses courtes simultanées avec "+q.n);
+
   }));
   return r;
 }
@@ -151,28 +151,26 @@ function put(g,text,x,y,[w,f],cap,sample,width,color,right,max){
   return len;
 }
 function draw(hits){
-  const W=2400,step=299.4,top=245+(D.length-1)*step+320,rowH=110,chartStart=650,chartEnd=2220;
-  const chartBottom=top+40+D.length*rowH+150;
-  const H=Math.round(Math.max(W*9/16,chartBottom));
+  const W=1932,step=299.4,top=245+(D.length-1)*step+320,H=Math.round(Math.max(W,top+D.length*78+150));
   const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
   g.fillStyle="#1B1B1B";g.fillRect(0,0,W,H);
   g.font="700 52px Barlow,sans-serif";g.fillStyle="#D6D0C4";g.fillText(title().toUpperCase(),197,150);
   D.forEach((p,i)=>{
     const y=245+i*step,label=(p.short??short(p.n)).toUpperCase();
     const nw=put(g,label,197,y+120,NAMEF,120,"RAMIN",396,"#D6D0C4",false,920);
-    put(g,hm(p.s)+" – "+hm(p.e),750,y+181,TIMEF,36,"07:30 – 15:30",278,"#D6D0C4");
+    put(g,hm(p.s)+" – "+hm(p.e),197,y+181,TIMEF,36,"07:30 – 15:30",278,"#D6D0C4");
     if(hits)hits.push({p,x:197,y,w:nw,h:120});
     const list=sorted2(p);
     list.forEach((b,j)=>{
-      const pillY=y+(list.length===1?48:-4+j*100),s=(b.t==="L"?"Déjeuner ":"Pause ")+hm(b.s)+" – "+hm(end(b));
+      const top=y+(list.length===1?48:-4+j*100),s=(b.t==="L"?"Déjeuner ":"Pause ")+hm(b.s)+" – "+hm(end(b));
       g.font="800 10px sans-serif";
       const probe=document.createElement("canvas").getContext("2d");
       const tw=put(probe,s,0,0,PILLF,36,"Déjeuner 17:15 – 17:30",481,"#000");
-      const w=tw+57,x=2207-w,r=42.5;
+      const w=tw+57,x=1739-w,r=42.5;
       g.fillStyle=b.t==="L"?"#55565C":"#434E78";g.beginPath();
-      g.arc(x+r,pillY+r,r,Math.PI/2,Math.PI*1.5);g.arc(2207-r,pillY+r,r,-Math.PI/2,Math.PI/2);g.fill();
-      put(g,s,2178,pillY+60,PILLF,36,"Déjeuner 17:15 – 17:30",481,"#D6D0C4",true);
-      if(hits)hits.push({p,b,x,y:pillY,w,h:85});
+      g.arc(x+r,top+r,r,Math.PI/2,Math.PI*1.5);g.arc(1739-r,top+r,r,-Math.PI/2,Math.PI/2);g.fill();
+      put(g,s,1710,top+60,PILLF,36,"Déjeuner 17:15 – 17:30",481,"#D6D0C4",true);
+      if(hits)hits.push({p,b,x,y:top,w,h:85});
     });
     if(i<D.length-1){
       const l=g.createLinearGradient(540,0,1390,0);
@@ -182,22 +180,22 @@ function draw(hits){
   });
   /* frise chronologique, triée par première pause */
   const t0=Math.floor(Math.min(...D.map(p=>p.s))/60)*60,t1=Math.ceil(Math.max(...D.map(p=>p.e))/60)*60;
-  const X=m=>chartStart+(m-t0)/(t1-t0)*(chartEnd-chartStart),first=p=>Math.min(...p.br.map(b=>b.s),1e4);
-  g.textAlign="center";g.font="400 32px Barlow,sans-serif";
+  const X=m=>520+(m-t0)/(t1-t0)*1190,first=p=>Math.min(...p.br.map(b=>b.s),1e4);
+  g.textAlign="center";g.font="400 28px Barlow,sans-serif";
   for(let t=t0;t<=t1;t+=60){
-    g.fillStyle="#2c2c2c";g.fillRect(X(t),top+25,2,D.length*rowH);
+    g.fillStyle="#2c2c2c";g.fillRect(X(t),top+25,2,D.length*78);
     if((t-t0)%120===0){g.fillStyle="#8b867d";g.fillText(t/60+"h",X(t),top)}
   }
   [...D].sort((a,b)=>first(a)-first(b)).forEach((p,i)=>{
-    const y=top+40+i*rowH;
-    g.textAlign="left";g.font="900 48px 'Barlow Condensed',sans-serif";g.fillStyle="#D6D0C4";
-    g.fillText((p.short??short(p.n)).toUpperCase(),197,y+64,390);
-    g.fillStyle="#3a3a3a";g.fillRect(X(p.s),y+46,X(p.e)-X(p.s),8);
-    g.textAlign="center";g.font="700 30px Barlow,sans-serif";
+    const y=top+40+i*78;
+    g.textAlign="left";g.font="900 38px 'Barlow Condensed',sans-serif";g.fillStyle="#D6D0C4";
+    g.fillText((p.short??short(p.n)).toUpperCase(),197,y+49,290);
+    g.fillStyle="#3a3a3a";g.fillRect(X(p.s),y+38,X(p.e)-X(p.s),6);
+    g.textAlign="center";g.font="700 24px Barlow,sans-serif";
     p.br.forEach(b=>{
       const x=X(b.s),w=X(end(b))-x;
-      g.fillStyle=b.t==="L"?"#55565C":"#434E78";g.fillRect(x,y+30,w,42);
-      g.fillStyle="#D6D0C4";g.fillText(hm(b.s),x+w/2,y+22);
+      g.fillStyle=b.t==="L"?"#55565C":"#434E78";g.fillRect(x,y+26,w,30);
+      g.fillStyle="#D6D0C4";g.fillText(hm(b.s),x+w/2,y+19);
     });
   });
   return c;
