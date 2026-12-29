@@ -28,8 +28,10 @@ button{border:0;border-radius:99px;padding:14px;font:700 15px system-ui;backgrou
 .emp{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #2f2f2f}
 .emp input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:#434E78}
 .emp span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
-.emp input[type=time]{background:#2a2a2a;color:#fff;border:0;border-radius:8px;padding:5px;font:16px system-ui;width:78px;color-scheme:dark}
+.emp input[type=time]{background:#2a2a2a;color:#fff;border:0;border-radius:8px;padding:5px;font:16px system-ui;width:92px;color-scheme:dark}
 .emp button{width:30px;padding:4px 0;flex:none;background:#3a2a26}
+.emp{border-bottom:0!important}.presets{display:flex;gap:6px;padding:0 0 8px 30px;border-bottom:1px solid #2f2f2f}
+.presets button{padding:5px 2px;font-size:12px;background:#2a2a2a;font-weight:600}.presets button.sel{background:#434E78}
 .add{display:flex;gap:8px;margin:10px 0}.add input{flex:1;min-width:0;background:#2a2a2a;color:#fff;border:0;border-radius:99px;padding:10px 14px;font:16px system-ui}.add button{width:auto}
 </style></head><body>
 <header><h1>Pauses du jour</h1><input type="date" id="date"></header>
@@ -102,6 +104,8 @@ function plan(p,t){
 }
 let team=[],edited=false;
 const saveTeam=()=>{try{localStorage.setItem("pauses-team",JSON.stringify(team))}catch(e){}};
+const PRESETS=[["07:00","15:15"],["11:45","20:00"],["14:40","20:00"]];
+const sortTeam=()=>{team.sort((a,b)=>b.on-a.on||(a.s||"99").localeCompare(b.s||"99")||(a.e||"99").localeCompare(b.e||"99"));saveTeam()};
 function renderTeam(){
   const box=$("team");box.innerHTML="";
   team.forEach((m,i)=>{
@@ -109,6 +113,11 @@ function renderTeam(){
     el("span","",row,m.n);
     ["s","e"].forEach(k=>{const t=el("input","",row);t.type="time";t.value=m[k];t.onchange=()=>{m[k]=t.value;m.on=true;c.checked=true;saveTeam()}});
     const x=el("button","",row,"×");x.onclick=()=>{if(confirm("Supprimer "+m.n+" de la liste ?")){team.splice(i,1);saveTeam();renderTeam()}};
+    const q=el("div","presets",box);
+    PRESETS.forEach(([s,e])=>{
+      const b=el("button",m.s===s&&m.e===e?"sel":"",q,s+"–"+e);
+      b.onclick=()=>{m.s=s;m.e=e;m.on=true;saveTeam();renderTeam()};
+    });
   });
 }
 function add(){
@@ -116,6 +125,7 @@ function add(){
   team.push({n,s:"07:00",e:"15:15",on:true});$("new").value="";saveTeam();renderTeam();
 }
 function generate(){
+  sortTeam();renderTeam();
   const list=[],bad=[];
   team.filter(m=>m.on).forEach(m=>{
     const s=m.s?mn(m.s):NaN,e=m.e?mn(m.e):NaN;
@@ -149,7 +159,7 @@ function put(g,text,x,y,[w,f],cap,sample,width,color,right,max){
   return len;
 }
 function draw(hits){
-  const W=1932,step=299.4,H=Math.round(Math.max(W,670+(D.length-1)*step));
+  const W=1932,step=299.4,top=245+(D.length-1)*step+320,H=Math.round(Math.max(W,top+D.length*78+150));
   const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
   g.fillStyle="#1B1B1B";g.fillRect(0,0,W,H);
   g.font="700 52px Barlow,sans-serif";g.fillStyle="#D6D0C4";g.fillText(title().toUpperCase(),197,150);
@@ -175,6 +185,26 @@ function draw(hits){
       l.addColorStop(0,"#1B1B1B");l.addColorStop(.5,"#454545");l.addColorStop(1,"#1B1B1B");
       g.fillStyle=l;g.fillRect(540,y+218,850,3);
     }
+  });
+  /* frise chronologique, triée par première pause */
+  const t0=Math.floor(Math.min(...D.map(p=>p.s))/60)*60,t1=Math.ceil(Math.max(...D.map(p=>p.e))/60)*60;
+  const X=m=>520+(m-t0)/(t1-t0)*1190,first=p=>Math.min(...p.br.map(b=>b.s),1e4);
+  g.textAlign="center";g.font="400 28px Barlow,sans-serif";
+  for(let t=t0;t<=t1;t+=60){
+    g.fillStyle="#2c2c2c";g.fillRect(X(t),top+25,2,D.length*78);
+    if((t-t0)%120===0){g.fillStyle="#8b867d";g.fillText(t/60+"h",X(t),top)}
+  }
+  [...D].sort((a,b)=>first(a)-first(b)).forEach((p,i)=>{
+    const y=top+40+i*78;
+    g.textAlign="left";g.font="900 38px 'Barlow Condensed',sans-serif";g.fillStyle="#D6D0C4";
+    g.fillText((p.short??short(p.n)).toUpperCase(),197,y+49,290);
+    g.fillStyle="#3a3a3a";g.fillRect(X(p.s),y+38,X(p.e)-X(p.s),6);
+    g.textAlign="center";g.font="700 24px Barlow,sans-serif";
+    p.br.forEach(b=>{
+      const x=X(b.s),w=X(end(b))-x;
+      g.fillStyle=b.t==="L"?"#55565C":"#434E78";g.fillRect(x,y+26,w,30);
+      g.fillStyle="#D6D0C4";g.fillText(hm(b.s),x+w/2,y+19);
+    });
   });
   return c;
 }
@@ -221,7 +251,7 @@ $("copy").onclick=()=>{
 $("gen").onclick=generate;$("date").onchange=render;
 try{const v=JSON.parse(localStorage.getItem("pauses-v1"));if(v){D=v.D||[];edited=!!v.edited;$("date").value=v.date||""}}catch(e){}
 try{team=JSON.parse(localStorage.getItem("pauses-team"))||D.map(p=>({n:p.n,s:hm(p.s),e:hm(p.e),on:true}))}catch(e){}
-renderTeam();saveTeam();
+sortTeam();renderTeam();
 $("addBtn").onclick=add;$("new").onkeydown=e=>{if(e.key==="Enter")add()};
 if(!$("date").value)$("date").value=new Date().toLocaleDateString("en-CA");
 render();
