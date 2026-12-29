@@ -30,8 +30,6 @@ button{border:0;border-radius:99px;padding:14px;font:700 15px system-ui;backgrou
 .emp span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .emp input[type=time]{background:#2a2a2a;color:#fff;border:0;border-radius:8px;padding:5px;font:16px system-ui;width:92px;color-scheme:dark}
 .emp button{width:30px;padding:4px 0;flex:none;background:#3a2a26}
-.emp{border-bottom:0!important}.presets{display:flex;gap:6px;padding:0 0 8px 30px;border-bottom:1px solid #2f2f2f}
-.presets button{padding:5px 2px;font-size:12px;background:#2a2a2a;font-weight:600}.presets button.sel{background:#434E78}
 .add{display:flex;gap:8px;margin:10px 0}.add input{flex:1;min-width:0;background:#2a2a2a;color:#fff;border:0;border-radius:99px;padding:10px 14px;font:16px system-ui}.add button{width:auto}
 </style></head><body>
 <header><h1>Pauses du jour</h1><input type="date" id="date"></header>
@@ -104,7 +102,6 @@ function plan(p,t){
 }
 let team=[],edited=false;
 const saveTeam=()=>{try{localStorage.setItem("pauses-team",JSON.stringify(team))}catch(e){}};
-const PRESETS=[["07:00","15:15"],["11:45","20:00"],["14:40","20:00"]];
 const sortTeam=()=>{team.sort((a,b)=>b.on-a.on||(a.s||"99").localeCompare(b.s||"99")||(a.e||"99").localeCompare(b.e||"99"));saveTeam()};
 function renderTeam(){
   const box=$("team");box.innerHTML="";
@@ -113,11 +110,6 @@ function renderTeam(){
     el("span","",row,m.n);
     ["s","e"].forEach(k=>{const t=el("input","",row);t.type="time";t.value=m[k];t.onchange=()=>{m[k]=t.value;m.on=true;c.checked=true;saveTeam()}});
     const x=el("button","",row,"×");x.onclick=()=>{if(confirm("Supprimer "+m.n+" de la liste ?")){team.splice(i,1);saveTeam();renderTeam()}};
-    const q=el("div","presets",box);
-    PRESETS.forEach(([s,e])=>{
-      const b=el("button",m.s===s&&m.e===e?"sel":"",q,s+"–"+e);
-      b.onclick=()=>{m.s=s;m.e=e;m.on=true;saveTeam();renderTeam()};
-    });
   });
 }
 function add(){
