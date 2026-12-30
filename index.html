@@ -283,7 +283,7 @@ function render(){
       else o.onclick=()=>{const n=prompt("Prénom",a.p.short??short(a.p.n));if(n){a.p.short=n;edited=true;render()}};
     });
   }
-  D.forEach(p=>{const err=issues(p);if(err.length)el("div","warn",list,"! "+(p.short??short(p.n))+" : "+err.join(", "))});
+  D.forEach((p,i)=>{const err=issues(p).filter(m=>!D.slice(0,i).some(q=>m==="déjeuners superposés avec "+q.n||m==="pauses courtes simultanées avec "+q.n));if(err.length)el("div","warn",list,"! "+(p.short??short(p.n))+" : "+err.join(", "))});
   if(note())el("div","warn",list,note());
   save();
 }
