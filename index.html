@@ -33,6 +33,7 @@ button{border:0;border-radius:99px;padding:14px;font:700 15px system-ui;backgrou
 #chips,#pop.menu{display:flex;flex-wrap:wrap;gap:6px}
 #chips button,#pop.menu button{width:auto;padding:8px 12px;font-size:14px;background:#343434}
 #pop.menu button.sel{background:#434E78}#pop.menu hr{flex-basis:100%;border:0}
+.emp select{-webkit-appearance:none;appearance:none;background:#2a2a2a;color:#fff;border:0;border-radius:8px;padding:6px 0;width:68px;text-align:center;text-align-last:center;font:16px system-ui;flex:none}
 </style></head><body>
 <header><h1>Pauses du jour</h1><input type="date" id="date"></header>
 <div class="card first"><div id="team"></div><div class="add"><input id="new" placeholder="Nouveau prénom / nom"><button id="addBtn">Ajouter</button></div><button id="gen">Calculer les pauses</button></div>
@@ -117,7 +118,10 @@ function renderTeam(){
   team.forEach((m,i)=>{
     const row=el("div","emp",box),c=el("input","",row);c.type="checkbox";c.checked=m.on;c.onchange=()=>{m.on=c.checked;saveTeam()};
     el("span","",row,m.n);
-    ["s","e"].forEach(k=>{const t=el("input","",row);t.type="time";t.value=m[k];t.onchange=()=>{m[k]=t.value;m.on=true;c.checked=true;saveTeam()}});
+    ["s","e"].forEach(k=>{const t=el("select","",row);
+      /* 07:00 à 21:00, pas de 5 min ; une ancienne valeur hors pas reste proposée */
+      const opts=Array.from({length:169},(_,n)=>hm(420+n*5));if(m[k]&&!opts.includes(m[k]))opts.push(m[k]);
+      opts.sort().forEach(v=>t.add(new Option(v,v)));t.value=m[k];t.onchange=()=>{m[k]=t.value;m.on=true;c.checked=true;saveTeam()}});
     const x=el("button","",row,"×");x.onclick=()=>{if(confirm("Supprimer "+m.n+" de la liste ?")){team.splice(i,1);saveTeam();renderTeam()}};
   });
 }
