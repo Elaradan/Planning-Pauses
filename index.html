@@ -19,7 +19,7 @@ button{border:0;border-radius:99px;padding:14px;font:700 15px system-ui;backgrou
 .shift{font-size:15px}.shift i{font-style:normal;color:#C08A45;margin-right:6px}
 .pills{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .br{position:relative;border-radius:99px;padding:8px 14px;font-weight:700;color:#fff;white-space:nowrap;background:#434E78}
-.br.L{background:#55565C}
+.br.L{background:#7A2E3B}
 .br input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px}
 .warn{color:#F08A7A;font-size:12px;padding:6px 24px}
 .bar{position:fixed;bottom:0;left:0;right:0;max-width:560px;margin:auto;display:flex;gap:8px;background:#242424;padding:12px 14px max(12px,env(safe-area-inset-bottom))}
@@ -31,6 +31,9 @@ button{border:0;border-radius:99px;padding:14px;font:700 15px system-ui;backgrou
 .emp input[type=time]{background:#2a2a2a;color:#fff;border:0;border-radius:8px;padding:5px;font:16px system-ui;width:92px;color-scheme:dark}
 .emp button{width:30px;padding:4px 0;flex:none;background:#3a2a26}
 .add{display:flex;gap:8px;margin:10px 0}.add input{flex:1;min-width:0;background:#2a2a2a;color:#fff;border:0;border-radius:99px;padding:10px 14px;font:16px system-ui}.add button{width:auto}
+.hit{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+#pop{position:fixed;left:14px;right:14px;bottom:100px;display:flex;gap:8px;padding:12px;background:#242424;border:1px solid #3a362f;border-radius:18px;z-index:9}
+#pop input{flex:1;min-width:0;background:#2a2a2a;color:#fff;border:0;border-radius:10px;padding:10px;font:18px system-ui;color-scheme:dark}#pop button{width:90px}
 </style></head><body>
 <header><h1>Pauses du jour</h1><input type="date" id="date"></header>
 <div class="card first"><div id="team"></div><div class="add"><input id="new" placeholder="Nouveau prénom / nom"><button id="addBtn">Ajouter</button></div><button id="gen">Calculer les pauses</button></div>
@@ -59,6 +62,7 @@ function check(p,b){
   D.forEach(q=>q!==p&&q.br.forEach(o=>{
     if(over(b,o)<=0)return;
     if(b.t!=="L"&&o.t!=="L")r.push("pauses courtes simultanées avec "+q.n);
+
   }));
   return r;
 }
@@ -149,94 +153,85 @@ function put(g,text,x,y,[w,f],cap,sample,width,color,right,max){
   g.save();g.translate(right?x-len:x,y);g.scale(k,1);g.fillStyle=color;g.fillText(text,0,0);g.restore();
   return len;
 }
+const TOP=280,BOT=1750,DAY0=420,DAY1=1260;
 function draw(hits){
-  const W=1200,axisLeft=105,axisRight=1170,top=205,bottom=1450;
-  const H=bottom+85;
-  const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+  const W=1080,H=1920,c=document.createElement("canvas");c.width=W*2;c.height=H*2;const g=c.getContext("2d");g.scale(2,2);
+  const Y=m=>TOP+(m-DAY0)/(DAY1-DAY0)*(BOT-TOP);
+  const col=954/Math.max(D.length,5),x0=116+(954-col*D.length)/2;
+  const rect=(x,y,w,h,f,r)=>{g.fillStyle=f;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r||0):g.rect(x,y,w,h);g.fill()};
+  const text=(s,x,y,z,w,f="#D6D0C4",al="center",fam="Barlow",max)=>{g.font=w+" "+z+"px '"+fam+"',sans-serif";g.fillStyle=f;g.textAlign=al;g.fillText(s,x,y,max)};
   g.fillStyle="#1B1B1B";g.fillRect(0,0,W,H);
-  g.fillStyle="#D6D0C4";g.font="700 32px Barlow,sans-serif";g.textAlign="left";g.fillText(title().toUpperCase(),55,62);
-  const t0=Math.floor(Math.min(...D.map(p=>p.s))/60)*60;
-  const t1=Math.ceil(Math.max(...D.map(p=>p.e))/60)*60;
-  const Y=m=>top+(m-t0)/(t1-t0)*(bottom-top);
-  const n=D.length,colW=(axisRight-axisLeft)/n;
-  const ordered=[...D].sort((a,b)=>a.s-b.s||a.e-b.e);
-
-  // Shared vertical time axis for every employee.
-  g.strokeStyle="#55565C";g.lineWidth=3;g.beginPath();g.moveTo(axisLeft,top);g.lineTo(axisLeft,bottom);g.stroke();
-  for(let t=t0;t<=t1;t+=60){
-    const y=Y(t);
-    g.strokeStyle="#343434";g.lineWidth=1;g.beginPath();g.moveTo(axisLeft,y);g.lineTo(axisRight,y);g.stroke();
-    if((t-t0)%120===0){
-      g.fillStyle="#8b867d";g.font="700 25px 'Barlow Condensed',sans-serif";g.textAlign="right";g.fillText(hm(t),axisLeft-18,y+8);
+  text(title().toUpperCase(),W/2,58,30,700);
+  for(let t=DAY0;t<=DAY1;t+=60){rect(66,Y(t),1004,1,"#333");text(t/60+"h",56,Y(t)+8,24,400,"#8b867d","right")}
+  /* couverture : nombre de personnes au travail à chaque instant */
+  const count=t=>{const on=D.filter(p=>p.s<=t&&p.e>t);return on.length?on.filter(p=>!p.br.some(b=>b.s<=t&&end(b)>t)).length:-1};
+  text("Actifs",90,TOP-16,20,400,"#8b867d");
+  for(let t=DAY0;t<DAY1;){
+    const n=count(t);let u=t+5;while(u<DAY1&&count(u)===n)u+=5;
+    if(n>=0){
+      rect(72,Y(t)+1,36,Y(u)-Y(t)-2,n<=1?"#B3352F":n===2?"#6F5C33":"#3A3936",5);
+      if(Y(u)-Y(t)>=22)text(n,90,(Y(t)+Y(u))/2+7,20,700);
     }
+    t=u;
   }
-
-  ordered.forEach((p,i)=>{
-    const x=axisLeft+i*colW,cx=x+colW/2,label=(p.short??short(p.n)).toUpperCase();
-
-    // Employee heading and shift range.
-    g.textAlign="center";g.fillStyle="#D6D0C4";
-    let nameSize=Math.min(54,Math.max(30,colW*0.43));
-    g.font=`900 ${nameSize}px 'Barlow Condensed',sans-serif`;
-    g.fillText(label,cx,112,colW-10);
-    g.font="400 25px 'Barlow Condensed',sans-serif";g.fillStyle="#C08A45";
-    g.fillText(hm(p.s)+"–"+hm(p.e),cx,151,colW-8);
-    if(hits)hits.push({p,x:x+4,y:72,w:colW-8,h:92});
-
-    // Work interval, then break/lunch intervals, all positioned on the same time scale.
-    const barW=Math.min(78,colW*.56),barX=cx-barW/2;
-    g.fillStyle="#3a3a3a";g.fillRect(barX,Y(p.s),barW,Y(p.e)-Y(p.s));
-    g.fillStyle="#D6D0C4";
-    g.beginPath();g.arc(cx,Y(p.s),6,0,Math.PI*2);g.fill();
-    g.beginPath();g.arc(cx,Y(p.e),6,0,Math.PI*2);g.fill();
-
-    sorted2(p).forEach(b=>{
-      const yy=Y(b.s),hh=Math.max(15,Y(end(b))-yy),bw=Math.min(112,colW-12),bx=cx-bw/2;
-      g.fillStyle=b.t==="L"?"#55565C":"#434E78";
-      g.fillRect(bx,yy,bw,hh);
-
-      // Time label is placed beside the marker to remain readable even for short breaks.
-      g.fillStyle="#D6D0C4";g.font="700 23px 'Barlow Condensed',sans-serif";g.textAlign="center";
-      const txt=hm(b.s)+"–"+hm(end(b));
-      const ty=Math.max(top+24,Math.min(bottom-12,yy-9));
-      g.fillText(txt,cx,ty,colW-6);
-      if(hits)hits.push({p,b,x:bx,y:yy-8,w:bw,h:Math.max(hh+16,32)});
+  D.forEach((p,i)=>{
+    const x=x0+i*col,mid=x+col/2,label=(p.short??short(p.n)).toUpperCase(),w=Math.min(col-10,190),bx=mid-w/2;
+    const name=y=>text(label,mid,y,46,900,"#D6D0C4","center","Barlow Condensed",col-8);
+    name(148);name(BOT+66);
+    text(hm(p.s),mid,188,26,400,"#a8a297");text(hm(p.e),mid,218,26,400,"#a8a297");
+    if(hits)hits.push({p,x,y:105,w:col,h:120});
+    rect(bx,Y(p.s),w,Y(p.e)-Y(p.s),"#272727",10);
+    rect(mid-1,Y(p.s),2,Y(p.e)-Y(p.s),"#6d685f");
+    rect(mid-16,Y(p.s),32,4,"#a8a297",2);rect(mid-16,Y(p.e)-4,32,4,"#a8a297",2);
+    p.br.forEach(b=>{
+      const y=Y(b.s),bh=Y(end(b))-y;
+      rect(bx,y,w,bh,b.t==="L"?"#7A2E3B":"#434E78",8);
+      [[hm(b.s),y-7],[hm(end(b)),y+bh+27]].forEach(([s,ty])=>{
+        g.font="700 27px Barlow,sans-serif";const tw=Math.min(g.measureText(s).width,w);
+        rect(mid-tw/2-3,ty-23,tw+6,27,"#272727",4);text(s,mid,ty,27,700,"#fff","center","Barlow",w);
+      });
+      if(hits){const hh=Math.max(bh,80);hits.push({p,b,x:bx,y:y+bh/2-hh/2,w,h:hh})}
     });
-
-    if(i>0){
-      g.strokeStyle="#343434";g.lineWidth=1;g.beginPath();
-      g.moveTo(x,top-75);g.lineTo(x,bottom);g.stroke();
-    }
   });
-  g.textAlign="left";
+  rect(360,1858,34,24,"#434E78",5);text("Pause",406,1880,30,400,"#D6D0C4","left");
+  rect(560,1858,34,24,"#7A2E3B",5);text("Déjeuner",606,1880,30,400,"#D6D0C4","left");
   return c;
+}
+function editTime(b,p){
+  document.getElementById("pop")?.remove();
+  const o=el("div","",document.body);o.id="pop";
+  const t=el("input","",o);t.type="time";t.value=hm(b.s);
+  el("button","",o,"OK").onclick=()=>{if(t.value&&mn(t.value)!==b.s){b.s=mn(t.value);edited=true}o.remove();render()};
+}
+/* glisser un bloc (pas de 5 min) ; un simple toucher ouvre la saisie de l’heure */
+function dragBlock(o,a,cv){
+  o.onpointerdown=e=>{
+    e.preventDefault();o.setPointerCapture(e.pointerId);
+    const y0=e.clientY,s0=a.b.s,H=cv.getBoundingClientRect().height;let moved=false;
+    o.onpointermove=m=>{
+      if(!moved&&Math.abs(m.clientY-y0)<6)return;moved=true;
+      const d=(m.clientY-y0)/H*1920/(BOT-TOP)*(DAY1-DAY0);
+      const s=Math.max(a.p.s,Math.min(a.p.e-DUR[a.b.t],Math.round((s0+d)/5)*5));
+      if(s===a.b.s)return;
+      a.b.s=s;edited=true;
+      const g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.drawImage(draw(),0,0);
+    };
+    const stop=u=>{o.onpointermove=o.onpointerup=o.onpointercancel=null;if(moved)render();else if(u.type==="pointerup")editTime(a.b,a.p)};
+    o.onpointerup=o.onpointercancel=stop;
+  };
 }
 function render(){
   const list=$("list");list.innerHTML="";
   if(D.length){
-    const wrap=el("div","sheet",list),hits=[],c=draw(hits);wrap.appendChild(c);
+    const wrap=el("div","sheet",list),hits=[],cv=draw(hits);wrap.appendChild(cv);
     hits.forEach(a=>{
-      const o=el(a.b?"input":"button","hit",wrap);
-      Object.assign(o.style,{
-        left:a.x/c.width*100+"%",
-        top:(a.y-7)/c.height*100+"%",
-        width:a.w/c.width*100+"%",
-        height:(a.h+14)/c.height*100+"%"
-      });
-      if(a.b){
-        o.type="time";o.value=hm(a.b.s);
-        o.onchange=()=>{if(o.value&&mn(o.value)!==a.b.s){a.b.s=mn(o.value);edited=true}};
-        o.onblur=render;
-      }else o.onclick=()=>{
-        const n=prompt("Prénom",a.p.short??short(a.p.n));
-        if(n){a.p.short=n;edited=true;render()}
-      };
+      const o=el("div","hit",wrap);
+      Object.assign(o.style,{left:a.x/1080*100+"%",top:a.y/1920*100+"%",width:a.w/1080*100+"%",height:a.h/1920*100+"%"});
+      if(a.b)dragBlock(o,a,cv);
+      else o.onclick=()=>{const n=prompt("Prénom",a.p.short??short(a.p.n));if(n){a.p.short=n;edited=true;render()}};
     });
   }
-  D.forEach(p=>{
-    const err=issues(p);
-    if(err.length)el("div","warn",list,"! "+(p.short??short(p.n))+" : "+err.join(", "));
-  });
+  D.forEach(p=>{const err=issues(p);if(err.length)el("div","warn",list,"! "+(p.short??short(p.n))+" : "+err.join(", "))});
   if(note())el("div","warn",list,note());
   save();
 }
@@ -244,15 +239,10 @@ const title=()=>new Date(($("date").value||new Date().toISOString().slice(0,10))
 function send(bin,fileName,type){
   const file=new File([Uint8Array.from(bin,q=>q.charCodeAt(0))],fileName,{type});
   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});
-  else{
-    const a=document.createElement("a");
-    a.href=URL.createObjectURL(file);a.download=fileName;a.click();
-  }
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=fileName;a.click()}
 }
 const ready=()=>D.length||alert("Calculez d’abord les pauses.");
-$("img").onclick=()=>{
-  if(ready())send(atob(draw().toDataURL("image/png").split(",")[1]),"pauses.png","image/png");
-};
+$("img").onclick=()=>{if(ready())send(atob(draw().toDataURL("image/png").split(",")[1]),"pauses.png","image/png")};
 $("pdf").onclick=()=>{
   if(!ready())return;
   const c=draw(),img=atob(c.toDataURL("image/jpeg",.92).split(",")[1]),w=c.width/2,h=c.height/2,cmd="q "+w+" 0 0 "+h+" 0 0 cm /I Do Q";
@@ -260,10 +250,7 @@ $("pdf").onclick=()=>{
   "<</Type/Page/Parent 2 0 R/MediaBox[0 0 "+w+" "+h+"]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>",
   "<</Type/XObject/Subtype/Image/Width "+c.width+"/Height "+c.height+"/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length "+img.length+">>\nstream\n"+img+"\nendstream",
   "<</Length "+cmd.length+">>\nstream\n"+cmd+"\nendstream"];
-  let out="%PDF-1.4\n";
-  const off=objs.map((o,i)=>{
-    const at=out.length;out+=(i+1)+" 0 obj\n"+o+"\nendobj\n";return at;
-  });
+  let out="%PDF-1.4\n";const off=objs.map((o,i)=>{const at=out.length;out+=(i+1)+" 0 obj\n"+o+"\nendobj\n";return at});
   const x=out.length;
   out+="xref\n0 6\n0000000000 65535 f \n"+off.map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n"+x+"\n%%EOF";
   send(out,"pauses.pdf","application/pdf");
@@ -273,18 +260,11 @@ $("copy").onclick=()=>{
   const t=title()+"\n\n"+D.map(p=>(p.short??short(p.n))+" ("+hm(p.s)+"–"+hm(p.e)+") : "+(sorted(p).map(range).join(", ")||"aucune pause")).join("\n");
   navigator.clipboard.writeText(t).then(()=>alert("Texte copié"),()=>alert(t));
 };
-$("gen").onclick=generate;
-$("date").onchange=render;
-try{
-  const v=JSON.parse(localStorage.getItem("pauses-v1"));
-  if(v){D=v.D||[];edited=!!v.edited;$("date").value=v.date||""}
-}catch(e){}
-try{
-  team=JSON.parse(localStorage.getItem("pauses-team"))||D.map(p=>({n:p.n,s:hm(p.s),e:hm(p.e),on:true}));
-}catch(e){}
+$("gen").onclick=generate;$("date").onchange=render;
+try{const v=JSON.parse(localStorage.getItem("pauses-v1"));if(v){D=v.D||[];edited=!!v.edited;$("date").value=v.date||""}}catch(e){}
+try{team=JSON.parse(localStorage.getItem("pauses-team"))||D.map(p=>({n:p.n,s:hm(p.s),e:hm(p.e),on:true}))}catch(e){}
 sortTeam();renderTeam();
-$("addBtn").onclick=add;
-$("new").onkeydown=e=>{if(e.key==="Enter")add()};
+$("addBtn").onclick=add;$("new").onkeydown=e=>{if(e.key==="Enter")add()};
 if(!$("date").value)$("date").value=new Date().toLocaleDateString("en-CA");
 render();
 Promise.all(['900 100px "Barlow Condensed"','400 100px Barlow','700 100px Barlow'].map(f=>document.fonts.load(f))).then(render,render);
