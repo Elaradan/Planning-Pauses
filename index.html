@@ -33,7 +33,15 @@ button{border:0;border-radius:99px;padding:14px;font:700 15px system-ui;backgrou
 #chips,#pop.menu{display:flex;flex-wrap:wrap;gap:6px}
 #chips button,#pop.menu button{width:auto;padding:8px 12px;font-size:14px;background:#343434}
 #pop.menu button.sel{background:#434E78}#pop.menu hr{flex-basis:100%;border:0}
-.emp select{-webkit-appearance:none;appearance:none;background:#2a2a2a;color:#fff;border:0;border-radius:8px;padding:6px 0;width:68px;text-align:center;text-align-last:center;font:16px system-ui;flex:none}
+.emp button.time{width:68px;flex:none;padding:6px 0;border-radius:8px;background:#2a2a2a;font:600 16px system-ui;color:#fff}
+#wheel{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheetw{width:100%;max-width:560px;background:#242424;border-radius:24px 24px 0 0;padding:14px 20px max(14px,env(safe-area-inset-bottom))}
+.cols{position:relative;display:flex;justify-content:center;gap:30px}
+.band{position:absolute;left:0;right:0;top:80px;height:40px;background:#ffffff14;border-radius:10px;pointer-events:none}
+.wcol{height:200px;width:80px;overflow-y:scroll;scroll-snap-type:y mandatory;padding:80px 0;scrollbar-width:none;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(#0000,#000 40%,#000 60%,#0000)}
+.wcol::-webkit-scrollbar{display:none}
+.wcol div{height:40px;line-height:40px;text-align:center;font:400 24px system-ui;scroll-snap-align:center;color:#fff}
+.sheetw .add button{flex:1}
 </style></head><body>
 <header><h1>Pauses du jour</h1><input type="date" id="date"></header>
 <div class="card first"><div id="team"></div><div class="add"><input id="new" placeholder="Nouveau prénom / nom"><button id="addBtn">Ajouter</button></div><button id="gen">Calculer les pauses</button></div>
@@ -113,15 +121,28 @@ function plan(p,t){
 let team=[],edited=false;
 const saveTeam=()=>{try{localStorage.setItem("pauses-team",JSON.stringify(team))}catch(e){}};
 const sortTeam=()=>{team.sort((a,b)=>b.on-a.on||(a.s||"99").localeCompare(b.s||"99")||(a.e||"99").localeCompare(b.e||"99"));saveTeam()};
+/* roue heure + minutes (pas de 5 min) */
+function wheel(value,done){
+  const back=el("div","",document.body);back.id="wheel";
+  const box=el("div","sheetw",back),cols=el("div","cols",box);el("div","band",cols);
+  const two=n=>String(n).padStart(2,"0"),m0=Math.round(mn(value||"07:00")/5)*5;
+  const col=list=>{const c=el("div","wcol",cols);list.forEach(v=>el("div","",c,two(v)).onclick=e=>c.scrollTo({top:e.target.offsetTop-80,behavior:"smooth"}));return c};
+  const H=Array.from({length:15},(_,i)=>7+i),M=Array.from({length:12},(_,i)=>i*5);
+  const ch=col(H),cm=col(M);
+  ch.scrollTop=Math.max(0,H.indexOf(Math.floor(m0/60)))*40;cm.scrollTop=M.indexOf(m0%60)*40;
+  const pick=(c,list)=>list[Math.max(0,Math.min(list.length-1,Math.round(c.scrollTop/40)))];
+  const bar=el("div","add",box);
+  el("button","",bar,"Annuler").onclick=()=>back.remove();
+  el("button","",bar,"OK").onclick=()=>{const x=pick(ch,H);done(two(x)+":"+two(x===21?0:pick(cm,M)));back.remove()};
+  back.onclick=e=>{if(e.target===back)back.remove()};
+}
 function renderTeam(){
   const box=$("team");box.innerHTML="";
   team.forEach((m,i)=>{
     const row=el("div","emp",box),c=el("input","",row);c.type="checkbox";c.checked=m.on;c.onchange=()=>{m.on=c.checked;saveTeam()};
     el("span","",row,m.n);
-    ["s","e"].forEach(k=>{const t=el("select","",row);
-      /* 07:00 à 21:00, pas de 5 min ; une ancienne valeur hors pas reste proposée */
-      const opts=Array.from({length:169},(_,n)=>hm(420+n*5));if(m[k]&&!opts.includes(m[k]))opts.push(m[k]);
-      opts.sort().forEach(v=>t.add(new Option(v,v)));t.value=m[k];t.onchange=()=>{m[k]=t.value;m.on=true;c.checked=true;saveTeam()}});
+    ["s","e"].forEach(k=>{const t=el("button","time",row,m[k]);
+      t.onclick=()=>wheel(m[k],v=>{m[k]=v;t.textContent=v;m.on=true;c.checked=true;saveTeam()});});
     const x=el("button","",row,"×");x.onclick=()=>{if(confirm("Supprimer "+m.n+" de la liste ?")){team.splice(i,1);saveTeam();renderTeam()}};
   });
 }
