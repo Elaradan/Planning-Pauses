@@ -21,7 +21,9 @@ header input[type=date]{background:none;border:0;border-radius:0;padding:4px 2px
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-bottom:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px}
 .seg button{background:none;border:0;color:var(--soft);border-radius:10px}.seg button.on{background:var(--bg);color:var(--text);box-shadow:0 2px 8px #0003}
 .pad{padding:0 20px}
+.switches{display:flex;justify-content:space-between;align-items:center;padding:0 20px 10px}
 .switch{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:0 20px 10px;font-weight:600}
+.switches .switch{padding:0}
 .switch input{-webkit-appearance:none;appearance:none;width:48px;height:28px;border-radius:99px;background:var(--border);position:relative}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--bg);transition:left .15s}
 .switch input:checked{background:var(--slate)}.switch input:checked::after{left:23px}
@@ -76,7 +78,7 @@ tr th:first-child{position:sticky;left:0;background:var(--surface);text-align:le
 <div id="settings" hidden><div class="sheetw"><b>Réglages</b><input type="password" id="key" placeholder="Clé API Gemini" autocomplete="off"><button class="primary" id="saveKey">Enregistrer</button></div></div>
 <div class="pad"><div class="seg"><button id="t1" class="on">Pauses</button><button id="t2">Semaine</button></div></div>
 <main id="plan">
-<div class="switches"><label class="switch">Verrouiller<input type="checkbox" id="lockTog"></label><label class="switch">Tâches<input type="checkbox" id="tog"></label></div>
+<div class="switches"><label class="switch"><input type="checkbox" id="lockTog">Verrouiller</label><label class="switch">Tâches<input type="checkbox" id="tog"></label></div>
 <div id="list"></div>
 <details id="equipe"><summary>Équipe et horaires</summary><div id="team"></div><div class="add"><input id="new" placeholder="Nouveau prénom / nom"><button id="addBtn">Ajouter</button></div><button class="primary" id="gen">Calculer les pauses</button></details>
 <details id="tasks" hidden><summary>Tâches</summary><div id="chips"></div><div class="add"><input id="newTask" placeholder="Nouvelle tâche"><button id="addTask">Ajouter</button></div></details>
