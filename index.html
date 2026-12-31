@@ -87,7 +87,7 @@ tr:first-child th:first-child{z-index:3}
 <div id="settings" hidden><div class="sheetw"><b>Réglages</b><input type="password" id="key" placeholder="Clé API Gemini" autocomplete="off"><button class="primary" id="saveKey">Enregistrer</button></div></div>
 <div class="pad"><div class="seg"><button id="t1" class="on">Pauses</button><button id="t2">Semaine</button></div></div>
 <main id="plan">
-<div class="switches"><label class="switch"><input type="checkbox" id="lockTog">Verrouiller</label><label class="switch">Tâches<input type="checkbox" id="tog"></label></div>
+<div class="switches"><label class="switch"><input type="checkbox" id="lockTog" checked>Verrouiller</label><label class="switch">Tâches<input type="checkbox" id="tog"></label></div>
 <div id="list"></div>
 <details id="equipe"><summary>Équipe et horaires</summary><div id="team"></div><div class="add"><input id="new" placeholder="Nouveau prénom / nom"><button id="addBtn">Ajouter</button></div><button class="primary" id="gen">Calculer les pauses</button></details>
 <details id="tasks" hidden><summary>Tâches</summary><div id="chips"></div><div class="add"><input id="newTask" placeholder="Nouvelle tâche"><button id="addTask">Ajouter</button></div></details>
@@ -229,7 +229,7 @@ const el=(tag,cls,par,text)=>{const e=document.createElement(tag);e.className=cl
 const save=()=>{try{localStorage.setItem("pauses-v1",JSON.stringify({D,edited,date:$("date").value}))}catch(e){}};
 const sorted=p=>[...p.br].sort((a,b)=>a.s-b.s);
 const short=n=>n.trim().split(/\s+/)[0];
-let TASKS=["25","Cintrage","Camion","Balayage","Sint","Retour","Préparation","Divers"],withTasks=false,locked=false;
+let TASKS=["25","Cintrage","Camion","Balayage","Sint","Retour","Préparation","Divers"],withTasks=false,locked=true;
 const saveTasks=()=>{try{localStorage.setItem("pauses-tasks",JSON.stringify({TASKS,withTasks,locked}))}catch(e){}};
 function segs(p){
   const br=[...p.br].sort((a,b)=>a.s-b.s),out=[];let a=p.s;p.g??=[];
@@ -411,7 +411,8 @@ $("gen").onclick=generate;$("date").onchange=render;
 try{const v=JSON.parse(localStorage.getItem("pauses-v1"));if(v){D=v.D||[];edited=!!v.edited;$("date").value=v.date||""}}catch(e){}
 try{team=JSON.parse(localStorage.getItem("pauses-team"))||D.map(p=>({n:p.n,s:hm(p.s),e:hm(p.e),on:true}))}catch(e){}
 sortTeam();renderTeam();
-try{const t=JSON.parse(localStorage.getItem("pauses-tasks"));if(t){TASKS=t.TASKS;withTasks=t.withTasks;locked=!!t.locked}}catch(e){}
+try{const t=JSON.parse(localStorage.getItem("pauses-tasks"));if(t){TASKS=t.TASKS;withTasks=t.withTasks}}catch(e){}
+locked=true;
 renderTasks();
 $("lockTog").onchange=()=>{locked=$("lockTog").checked;document.getElementById("pop")?.remove();saveTasks();render()};
 $("tog").onchange=()=>{withTasks=$("tog").checked;document.getElementById("pop")?.remove();saveTasks();renderTasks();render()};
@@ -504,7 +505,7 @@ function renderWeek(){
     [...W.rows].filter(r=>r.cells[day].v!=="Repos").sort((a,b)=>a.cells[day].v.localeCompare(b.cells[day].v)).forEach(r=>{
       const c=r.cells[day],line=el("div","line"+(c.ok?"":" doubt"),box);el("b","",line,r.name);
       const tr=el("div","track",line),t=times(c.v);
-      if(t){const bar=el("span","",tr);bar.style.left=Math.max(0,(mn(t[0])-420)/840*100)+"%";bar.style.width=Math.max(0,(mn(t[1])-mn(t[0]))/840*100+"%"}
+      if(t){const bar=el("span","",tr);bar.style.left=Math.max(0,(mn(t[0])-420)/840*100)+"%";bar.style.width=Math.max(0,(mn(t[1])-mn(t[0]))/840*100)+"%"}
       el("em","",tr,c.v.replace("-"," – "));line.onclick=()=>fix(r,day);
     });
     el("button","primary",box,"Calculer les pauses de ce jour").onclick=useDay;
@@ -535,8 +536,13 @@ function zoom(src){
 }
 function tab(t){
   document.getElementById("pop")?.remove();
-  $("plan").hidden=t!=="plan";$("sem").hidden=t!=="sem";document.querySelector(".bar").hidden=t!=="plan";
-  $("t1").classList.toggle("on",t==="plan");$("t2").classList.toggle("on",t==="sem");
+  const isPlan=t==="plan";
+  $("plan").hidden=!isPlan;
+  $("sem").hidden=isPlan;
+  const bar=document.querySelector(".bar");
+  if(bar)bar.hidden=!isPlan;
+  $("t1").classList.toggle("on",isPlan);
+  $("t2").classList.toggle("on",!isPlan);
 }
 $("t1").onclick=()=>tab("plan");$("t2").onclick=()=>tab("sem");
 $("photo").onchange=async()=>{
