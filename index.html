@@ -51,7 +51,7 @@ details .add input,details button{background:var(--bg)}details button.primary{ba
 .sheetw .add button{flex:1;background:var(--bg)}
 #thumbs{display:flex;gap:8px;overflow-x:auto;margin:10px 0}#thumbs img{height:90px;border-radius:10px;border:1px solid var(--border)}
 .file{display:block;text-align:center;border:1px dashed var(--border);border-radius:14px;padding:16px;font-weight:600}
-#sem input[type=password]{width:100%;margin-top:10px}#status{font-size:13px;margin:8px 0;color:var(--soft)}
+#sem #run{margin-top:0}#status{font-size:13px;margin:8px 0;color:var(--soft)}
 #week{margin-top:14px}#week .warn{padding:0 0 10px}
 .days{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}.days button{flex:none}.days button.on{background:var(--text);color:var(--bg)}
 .line{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
@@ -67,8 +67,12 @@ tr th:first-child{position:sticky;left:0;background:var(--surface);text-align:le
 #viewer{position:fixed;inset:0;z-index:30;background:#000e;overflow:auto;padding:env(safe-area-inset-top) 0 80px}
 #viewer img{display:block;width:100%}#viewer img.big{width:300%}
 #viewer button{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg)}
+.head-r{display:flex;gap:8px;align-items:center}#gear{width:40px;height:40px;padding:0;border-radius:50%;font-size:20px}
+#settings{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:25}
+#settings input{width:100%;margin-top:12px}#settings .sheetw b{font-size:17px}
 </style></head><body>
-<header><h1>Réserve</h1><input type="date" id="date"></header>
+<header><h1>Réserve</h1><div class="head-r"><input type="date" id="date"><button id="gear" aria-label="Réglages">⚙︎</button></div></header>
+<div id="settings" hidden><div class="sheetw"><b>Réglages</b><input type="password" id="key" placeholder="Clé API Gemini" autocomplete="off"><button class="primary" id="saveKey">Enregistrer</button></div></div>
 <div class="pad"><div class="seg"><button id="t1" class="on">Pauses</button><button id="t2">Semaine</button></div></div>
 <main id="plan">
 <label class="switch">Tâches<input type="checkbox" id="tog"></label>
@@ -79,7 +83,6 @@ tr th:first-child{position:sticky;left:0;background:var(--surface);text-align:le
 <main id="sem" class="pad" hidden>
 <label class="file">Ajouter la photo du planning<input type="file" id="photo" accept="image/*" multiple hidden></label>
 <div id="thumbs"></div>
-<input type="password" id="key" placeholder="Clé API Gemini">
 <button class="primary" id="run">Lire le planning</button><div id="status"></div>
 <div id="week"></div>
 <button id="clear" hidden>Supprimer la semaine et la photo</button>
@@ -428,7 +431,7 @@ function merge(reads){
 }
 async function analyse(){
   const key=$("key").value.trim(),st=$("status");
-  if(!key){alert("Ajoutez votre clé API Gemini.");return}
+  if(!key){$("settings").hidden=false;return}
   if(!photos.length){alert("Ajoutez d’abord la photo du planning.");return}
   localStorage.setItem("pauses-key",key);$("run").disabled=true;
   try{
@@ -509,6 +512,9 @@ $("photo").onchange=async()=>{
   $("photo").value="";renderWeek();
 };
 $("run").onclick=analyse;
+$("gear").onclick=()=>$("settings").hidden=false;
+$("saveKey").onclick=()=>{localStorage.setItem("pauses-key",$("key").value.trim());$("settings").hidden=true};
+$("settings").onclick=e=>{if(e.target===$("settings"))$("settings").hidden=true};
 $("clear").onclick=async()=>{if(!confirm("Supprimer la photo et le planning de la semaine ?"))return;W=null;photos=[];localStorage.removeItem("pauses-week");await idb("readwrite",s=>s.delete("photos"));renderWeek()};
 $("key").value=localStorage.getItem("pauses-key")||localStorage.getItem("dictionary_api_key")||"";
 try{W=JSON.parse(localStorage.getItem("pauses-week"))}catch(e){}
