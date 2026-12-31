@@ -70,12 +70,15 @@ tr th:first-child{position:sticky;left:0;background:var(--surface);text-align:le
 .head-r{display:flex;gap:8px;align-items:center}#gear{width:40px;height:40px;padding:0;border-radius:50%;font-size:20px}
 #settings{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:25}
 #settings input{width:100%;margin-top:12px}#settings .sheetw b{font-size:17px}
+.tools{display:flex;justify-content:space-between;align-items:center;padding:0 0 10px 20px}.tools .switch{padding-bottom:0}
+#lock{padding:6px 12px}#lock.open{background:var(--slate);color:#fff}
+.locked .hit{display:none}
 </style></head><body>
 <header><h1>Réserve</h1><div class="head-r"><input type="date" id="date"><button id="gear" aria-label="Réglages">⚙︎</button></div></header>
 <div id="settings" hidden><div class="sheetw"><b>Réglages</b><input type="password" id="key" placeholder="Clé API Gemini" autocomplete="off"><button class="primary" id="saveKey">Enregistrer</button></div></div>
 <div class="pad"><div class="seg"><button id="t1" class="on">Pauses</button><button id="t2">Semaine</button></div></div>
 <main id="plan">
-<label class="switch">Tâches<input type="checkbox" id="tog"></label>
+<div class="tools"><button id="lock">🔒 Verrouillé</button><label class="switch">Tâches<input type="checkbox" id="tog"></label></div>
 <div id="list"></div>
 <details id="equipe"><summary>Équipe et horaires</summary><div id="team"></div><div class="add"><input id="new" placeholder="Nouveau prénom / nom"><button id="addBtn">Ajouter</button></div><button class="primary" id="gen">Calculer les pauses</button></details>
 <details id="tasks" hidden><summary>Tâches</summary><div id="chips"></div><div class="add"><input id="newTask" placeholder="Nouvelle tâche"><button id="addTask">Ajouter</button></div></details>
@@ -85,6 +88,7 @@ tr th:first-child{position:sticky;left:0;background:var(--surface);text-align:le
 <div id="thumbs"></div>
 <button class="primary" id="run">Lire le planning</button><div id="status"></div>
 <div id="week"></div>
+<button class="primary" id="ics" hidden>Ajouter au calendrier (.ics)</button>
 <button id="clear" hidden>Supprimer la semaine et la photo</button>
 </main>
 <div class="bar"><button id="img">Image</button><button id="pdf">PDF</button><button id="copy">Copier le texte</button></div>
@@ -331,10 +335,11 @@ function drag(o,cv,start,move,tap){
   };
 }
 const set=(obj,key,v,lo,hi)=>{v=Math.max(lo,Math.min(hi,v));if(obj[key]===v)return false;obj[key]=v;return true};
+let locked=true;
 function render(){
   const list=$("list");list.innerHTML="";
   if(D.length){
-    const wrap=el("div","sheet",list),hits=[],cv=draw(hits,true);wrap.appendChild(cv);
+    const wrap=el("div",locked?"sheet locked":"sheet",list),hits=[],cv=draw(hits,true);wrap.appendChild(cv);
     hits.forEach(a=>{
       const o=el("div","hit",wrap);
       Object.assign(o.style,{left:a.x/1080*100+"%",top:a.y/1920*100+"%",width:a.w/1080*100+"%",height:a.h/1920*100+"%"});
@@ -384,6 +389,7 @@ try{const t=JSON.parse(localStorage.getItem("pauses-tasks"));if(t){TASKS=t.TASKS
 renderTasks();
 $("tog").onchange=()=>{withTasks=$("tog").checked;document.getElementById("pop")?.remove();saveTasks();renderTasks();render()};
 $("addTask").onclick=addTask;$("newTask").onkeydown=e=>{if(e.key==="Enter")addTask()};
+$("lock").onclick=()=>{locked=!locked;$("lock").textContent=locked?"🔒 Verrouillé":"🔓 Modification";$("lock").classList.toggle("open",!locked);document.getElementById("pop")?.remove();render()};
 $("addBtn").onclick=add;$("new").onkeydown=e=>{if(e.key==="Enter")add()};
 if(!$("date").value)$("date").value=new Date().toLocaleDateString("en-CA");
 render();
@@ -459,7 +465,7 @@ function fix(r,i){
 function renderWeek(){
   const box=$("week");box.innerHTML="";
   $("thumbs").innerHTML="";photos.forEach(d=>{const i=el("img","",$("thumbs"));i.src=d;i.onclick=()=>zoom(d)});
-  $("clear").hidden=!W&&!photos.length;
+  $("clear").hidden=!W&&!photos.length;$("ics").hidden=!W;
   if(!W)return;
   const nav=el("div","seg",box);
   [["jour","Jour"],["personne","Personne"],["tableau","Tableau"]].forEach(([v,t])=>el("button",view===v?"on":"",nav,t).onclick=()=>{view=v;renderWeek()});
@@ -484,6 +490,23 @@ function renderWeek(){
     const wrap=el("div","scroll",box),tb=el("table","",wrap),head=el("tr","",tb);el("th","",head,"");W.days.forEach(d=>el("th","",head,dayName(d)));
     W.rows.forEach(r=>{const tr=el("tr","",tb);el("th","",tr,r.name);r.cells.forEach((c,i)=>{const td=el("td",c.ok?"":"doubt",tr);td.innerText=c.v.replace("-","\n");td.onclick=()=>fix(r,i)})});
   }
+}
+const ME="ramin";
+function exportICS(){
+  const r=W.rows.find(x=>key_(x.name).split(/\s+/)[0]===ME);
+  if(!r){alert("Aucune ligne « RAMIN » dans le planning.");return}
+  const bad=r.cells.map((c,i)=>!c.ok||!/^\d{4}-\d\d-\d\d$/.test(W.days[i])?dayName(W.days[i]):null).filter(Boolean);
+  if(bad.length){alert("À vérifier avant l’export : "+bad.join(", ")+". Corrigez ces cases dans le tableau.");return}
+  const stamp=new Date().toISOString().replace(/[-:]|\.\d{3}/g,"");
+  const events=r.cells.flatMap((c,i)=>{
+    const t=times(c.v);if(!t)return[];const d=W.days[i].replace(/-/g,""),at=x=>d+"T"+x.replace(":","")+"00";
+    return["BEGIN:VEVENT","UID:zara-"+d+"@pauses","DTSTAMP:"+stamp,"SUMMARY:ZARA","DTSTART;TZID=Europe/Paris:"+at(t[0]),"DTEND;TZID=Europe/Paris:"+at(t[1]),"END:VEVENT"];
+  });
+  if(!events.length){alert("Aucun service cette semaine.");return}
+  const zone=(type,from,to,month)=>["BEGIN:"+type,"TZOFFSETFROM:"+from,"TZOFFSETTO:"+to,"DTSTART:1970"+month+"T0"+(type==="DAYLIGHT"?2:3)+"0000","RRULE:FREQ=YEARLY;BYMONTH="+Number(month.slice(0,2))+";BYDAY=-1SU","END:"+type];
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Pauses//Planning//FR","BEGIN:VTIMEZONE","TZID:Europe/Paris",
+    ...zone("DAYLIGHT","+0100","+0200","0329"),...zone("STANDARD","+0200","+0100","1025"),"END:VTIMEZONE",...events,"END:VCALENDAR"].join("\r\n")+"\r\n";
+  send(ics,"zara-"+W.days[0]+".ics","text/calendar");
 }
 function useDay(){
   const list=W.rows.map(r=>({r,c:r.cells[day],t:times(r.cells[day].v)}));
@@ -511,7 +534,7 @@ $("photo").onchange=async()=>{
   catch(e){$("status").textContent="Photo non enregistrée : "+e.message}
   $("photo").value="";renderWeek();
 };
-$("run").onclick=analyse;
+$("run").onclick=analyse;$("ics").onclick=exportICS;
 $("gear").onclick=()=>$("settings").hidden=false;
 $("saveKey").onclick=()=>{localStorage.setItem("pauses-key",$("key").value.trim());$("settings").hidden=true};
 $("settings").onclick=e=>{if(e.target===$("settings"))$("settings").hidden=true};
