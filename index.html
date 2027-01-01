@@ -720,8 +720,18 @@ function taskMenu(p,s){
   el("button","",o,"Fermer").onclick=()=>o.remove();
 }
 function syncTaskTog(){$("tog").checked=withTasks}
-const TOP=320,BOT=1760,DAY0=420,DAY1=1260;
+const TOP=325,BOT=1765,DAY0=420,DAY1=1260;
 const UI_FONT="'Inter','Vazirmatn',-apple-system,sans-serif";
+function splitNameLines(raw){
+  const s=String(raw||"").trim().toUpperCase();
+  if(s.length<=7)return[s];
+  if(s.includes("-")){
+    const p=s.split("-");
+    if(p[0].length>=3&&p[1].length>=3)return[p[0]+"-",p.slice(1).join("-")];
+  }
+  const mid=Math.ceil(s.length/2);
+  return[s.slice(0,mid),s.slice(mid)];
+}
 function draw(hits,screen){
   const W=1080,H=1920,c=document.createElement("canvas");c.width=W*2;c.height=H*2;const g=c.getContext("2d");g.scale(2,2);
   const Y=m=>TOP+(m-DAY0)/(DAY1-DAY0)*(BOT-TOP);
@@ -737,25 +747,20 @@ function draw(hits,screen){
     if(f)rect(82,Y(t),8,Y(u)-Y(t),f);
     t=u;
   }
-  const names=D.map(p=>(p.short??short(p.n)).toUpperCase());
-  const capH=226,capY=52;
-  const nameFont=z=>"800 "+z+"px "+UI_FONT;
-  let size=Math.min(34,Math.floor(col*.31));
-  const longest=names.length?names.reduce((a,b)=>a.length>=b.length?a:b):"FATOUMATA";
-  while(size>18){
-    g.font=nameFont(size);
-    if(g.measureText(longest).width<=capH-36)break;
-    size--;
-  }
+  const names=D.map(p=>p.short??short(p.n));
+  const nameSize=Math.max(19,Math.min(28,Math.floor(col*.24)));
+  const lineGap=Math.round(nameSize*1.16);
+  const nameFont="800 "+nameSize+"px "+UI_FONT;
   D.forEach((p,i)=>{
     const x=x0+i*col,mid=x+col/2,w=Math.min(col-12,150),bx=mid-w/2;
-    rect(bx,capY,w,capH,"#232323",14);
-    g.save();g.translate(mid,capY+capH-18);g.rotate(-Math.PI/2);
-    g.font=nameFont(size);g.fillStyle="#D6D0C4";g.textAlign="left";g.textBaseline="middle";
-    if("letterSpacing" in g)g.letterSpacing="-0.045em";
-    g.fillText(names[i],0,0,capH-36);g.restore();
+    if(i>0)rect(x-1,58,1,TOP-86,"rgba(214,208,196,.12)");
+    const lines=splitNameLines(names[i]);
+    const baseY=TOP-56-(lines.length-1)*lineGap;
+    g.font=nameFont;g.fillStyle="#D6D0C4";g.textAlign="center";g.textBaseline="middle";
+    if("letterSpacing" in g)g.letterSpacing="-0.03em";
+    lines.forEach((ln,li)=>g.fillText(ln,mid,baseY+li*lineGap,w+14));
     if("letterSpacing" in g)g.letterSpacing="0px";
-    if(hits)hits.push({p,x:bx,y:capY,w,h:capH});
+    if(hits)hits.push({p,x,y:44,w:col,h:TOP-54});
     rect(bx,Y(p.s),w,Y(p.e)-Y(p.s),"#2A2A2A",10);
     if(withTasks)segs(p).forEach(s=>{
       const k=(s.cut||s.g).k,y1=Y(s.a)+(s.brA?34:4),y2=Y(s.b)-(s.brB?34:4),room=y2-y1;
