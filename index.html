@@ -686,7 +686,7 @@ function taskMenu(p,s){
   el("hr","",o);
   [2,3].forEach(n=>{if(s.hi-s.lo>=n*15)act("Diviser en "+n,()=>{s.g.k=part.k;s.g.c=Array.from({length:n-1},(_,i)=>({at:Math.round((s.lo+(s.hi-s.lo)*(i+1)/n)/5)*5,k:part.k}))})});
   if(s.g.c.length)act("Réunir",()=>{s.g.k=part.k;s.g.c=[]});
-  if(TASKS.length>1&&!TINT[part.k]){
+  if(TASKS.length>1){
     act("Supprimer « "+part.k+" »",()=>{
       const idx=TASKS.indexOf(part.k);if(idx<0)return;
       TASKS.splice(idx,1);
