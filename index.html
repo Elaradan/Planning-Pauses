@@ -704,7 +704,7 @@ function taskMenu(p,s){
   el("button","",o,"Fermer").onclick=()=>o.remove();
 }
 function syncTaskTog(){$("tog").checked=withTasks}
-const TOP=370,BOT=1800,DAY0=420,DAY1=1260;
+const TOP=335,BOT=1765,DAY0=420,DAY1=1260;
 const UI_FONT="'Inter','Vazirmatn',-apple-system,sans-serif";
 function draw(hits,screen){
   const W=1080,H=1920,c=document.createElement("canvas");c.width=W*2;c.height=H*2;const g=c.getContext("2d");g.scale(2,2);
@@ -713,7 +713,6 @@ function draw(hits,screen){
   const rect=(x,y,w,h,f,r)=>{g.fillStyle=f;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r||0):g.rect(x,y,w,h);g.fill()};
   const text=(s,x,y,z,w,f="#D6D0C4",al="center",max)=>{g.font=w+" "+z+"px "+UI_FONT;g.fillStyle=f;g.textAlign=al;g.fillText(s,x,y,max)};
   g.fillStyle="#181818";g.fillRect(0,0,W,H);
-  text(title().toUpperCase(),W/2,58,28,800);
   for(let t=DAY0;t<=DAY1;t+=60){rect(116,Y(t),954,1,"#262626");text(t/60+"h",56,Y(t)+8,22,500,"#76726a","right")}
   const count=t=>{const on=D.filter(p=>p.s<=t&&p.e>t);return on.length?on.filter(p=>!p.br.some(b=>b.s<=t&&end(b)>t)).length:-1};
   const tone=n=>n<0?null:n>=4?"#4F6B52":n>=2?"#B0863A":"#B3352F";
@@ -723,23 +722,25 @@ function draw(hits,screen){
     t=u;
   }
   const names=D.map(p=>(p.short??short(p.n)).toUpperCase());
-  const maxLabelSpan=225;
+  const stepOffset=26;
+  const maxLabelSpan=245;
   const nameFont=z=>"800 "+z+"px "+UI_FONT;
-  let size=Math.min(34,Math.floor(col*.32));
+  let size=Math.min(36,Math.floor(col*.34));
   const longest=names.length?names.reduce((a,b)=>a.length>=b.length?a:b):"FATOUMATA";
-  while(size>18){
+  while(size>20){
     g.font=nameFont(size);
     if(g.measureText(longest).width<=maxLabelSpan)break;
     size--;
   }
   D.forEach((p,i)=>{
     const x=x0+i*col,mid=x+col/2,w=Math.min(col-12,150),bx=mid-w/2;
-    g.save();g.translate(mid,322);g.rotate(-Math.PI/2);
+    const baseY=TOP-16-(i%2)*stepOffset;
+    g.save();g.translate(mid,baseY);g.rotate(-Math.PI/2);
     g.font=nameFont(size);g.fillStyle="#D6D0C4";g.textAlign="left";g.textBaseline="middle";
     if("letterSpacing" in g)g.letterSpacing="-0.045em";
     g.fillText(names[i],0,0,maxLabelSpan);g.restore();
     if("letterSpacing" in g)g.letterSpacing="0px";
-    if(hits)hits.push({p,x,y:85,w:col,h:248});
+    if(hits)hits.push({p,x,y:36,w:col,h:TOP-36});
     rect(bx,Y(p.s),w,Y(p.e)-Y(p.s),"#2A2A2A",10);
     if(withTasks)segs(p).forEach(s=>{
       const k=(s.cut||s.g).k,y1=Y(s.a)+(s.brA?34:4),y2=Y(s.b)-(s.brB?34:4),room=y2-y1;
@@ -760,12 +761,13 @@ function draw(hits,screen){
       if(hits){const hh=Math.max(bh,80);hits.push({p,b,x:bx,y:y+bh/2-hh/2,w,h:hh})}
     });
   });
-  const key=(x,f,s)=>{rect(x,1862,24,20,f,4);text(s,x+34,1881,23,500,"#D6D0C4","left")};
+  const key=(x,f,s)=>{rect(x,1824,24,20,f,4);text(s,x+34,1843,23,500,"#D6D0C4","left")};
   key(90,"#434E78","15 min");key(235,"#5E87B5","20 min");key(380,"#7B5544","Déjeuner");
   if(screen){
-    text("Effectif :",530,1881,23,500,"#8b867d","left");
+    text("Effectif :",530,1843,23,500,"#8b867d","left");
     key(645,"#4F6B52","4 et +");key(780,"#B0863A","2–3");key(890,"#B3352F","1");
   }
+  text(shortDateTitle().toUpperCase(),W/2,1890,26,700,"#A8A297");
   return c;
 }
 function editTime(b,p){
@@ -834,6 +836,7 @@ function render(){
   save();
 }
 const title=()=>new Date(($("date").value||new Date().toISOString().slice(0,10))+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const shortDateTitle=()=>new Date(($("date").value||new Date().toISOString().slice(0,10))+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
 function send(bin,fileName,type){
   const file=new File([Uint8Array.from(bin,q=>q.charCodeAt(0))],fileName,{type});
   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});
