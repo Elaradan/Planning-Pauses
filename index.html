@@ -723,7 +723,6 @@ function draw(hits,screen){
     t=u;
   }
   const names=D.map(p=>(p.short??short(p.n)).toUpperCase());
-  // Calibré sur « Fatoumata » (9 lettres) : assez grand pour garder du poids, assez compact pour tenir sans déborder
   const maxLabelSpan=225;
   const nameFont=z=>"800 "+z+"px "+UI_FONT;
   let size=Math.min(34,Math.floor(col*.32));
@@ -737,7 +736,9 @@ function draw(hits,screen){
     const x=x0+i*col,mid=x+col/2,w=Math.min(col-12,150),bx=mid-w/2;
     g.save();g.translate(mid,322);g.rotate(-Math.PI/2);
     g.font=nameFont(size);g.fillStyle="#D6D0C4";g.textAlign="left";g.textBaseline="middle";
+    if("letterSpacing" in g)g.letterSpacing="-0.045em";
     g.fillText(names[i],0,0,maxLabelSpan);g.restore();
+    if("letterSpacing" in g)g.letterSpacing="0px";
     if(hits)hits.push({p,x,y:85,w:col,h:248});
     rect(bx,Y(p.s),w,Y(p.e)-Y(p.s),"#2A2A2A",10);
     if(withTasks)segs(p).forEach(s=>{
