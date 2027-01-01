@@ -311,7 +311,6 @@ details .add input,details button:not(.primary){background:var(--surface-elevate
 .wcol div{height:40px;line-height:40px;text-align:center;font-size:24px;scroll-snap-align:center}
 .sheetw .add button{flex:1;background:var(--surface);border-radius:999px}
 
-/* Contrôles compacts de la semaine */
 .photo-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .photo-btn,.mini-btn{
   display:inline-flex;align-items:center;gap:6px;
@@ -327,7 +326,6 @@ details .add input,details button:not(.primary){background:var(--surface-elevate
 #week{margin-top:12px}
 #week .warn{margin:0 0 12px}
 
-/* Programme هفتگی */
 .days{
   display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;
   padding:2px 2px 12px;
@@ -355,7 +353,6 @@ details .add input,details button:not(.primary){background:var(--surface-elevate
 .line:hover{background:var(--muted-soft)}
 .line b{width:88px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.88rem;font-weight:700}
 
-/* نمای روز: نوار آبی و ساعت کاملاً جدا */
 .day-row{
   display:flex;flex-direction:column;gap:6px;
   padding:12px 4px;
@@ -860,6 +857,7 @@ Promise.all(['800 100px "Barlow Condensed"','400 100px Barlow','700 100px Barlow
 <script>
 const VMODEL="gemini-3.5-flash",SECTION="ORGANIZATION 2 – RÉSERVE & CAMION";
 let W=null,day=0,view="tableau",who=null,photos=[];
+let daysScrollLeft=0,matrixScrollLeft=0;
 const saveW=()=>localStorage.setItem("pauses-week",JSON.stringify(W));
 const idb=(mode,fn)=>new Promise((ok,ko)=>{const r=indexedDB.open("pauses",1);r.onupgradeneeded=()=>r.result.createObjectStore("p");r.onerror=()=>ko(r.error);r.onsuccess=()=>{const t=r.result.transaction("p",mode),q=fn(t.objectStore("p"));t.oncomplete=()=>ok(q.result);t.onerror=()=>ko(t.error)}});
 const shrink=file=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,2200/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);ok(c.toDataURL("image/jpeg",.85))};i.onerror=()=>ko(new Error("Photo illisible."));i.src=URL.createObjectURL(file)});
@@ -940,6 +938,7 @@ async function ask(hint){
 const norm=v=>{v=String(v||"").trim();const m=v.match(/^(\d{1,2})\s*[:hH]\s*(\d{2})?\s*(?:-|–|—|à)\s*(\d{1,2})\s*[:hH]\s*(\d{2})?$/);if(m)return m[1].padStart(2,"0")+":"+(m[2]||"00")+"-"+m[3].padStart(2,"0")+":"+(m[4]||"00");return !v||/^repos$/i.test(v)?"Repos":v.toUpperCase()};
 const times=v=>{const m=v.match(/^(\d\d:\d\d)-(\d\d:\d\d)$/);return m?[m[1],m[2]]:null};
 const odd=v=>{if(v==="?")return true;const t=times(v);if(!t)return /\d/.test(v);const s=mn(t[0]),e=mn(t[1]);return s<360||e>1320||e<=s||e-s>660||s%5>0||e%5>0};
+const isDoubt=c=>!c.ok&&!c.manualOk;
 const key_=n=>n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 function merge(reads){
   const names=new Map();reads.forEach(r=>r.rows.forEach(x=>names.has(key_(x.name))||names.set(key_(x.name),x.name.trim())));
@@ -990,17 +989,32 @@ async function analyse(){
   $("run").disabled=false;renderWeek();
 }
 const dayName=d=>{const x=new Date(d+"T12:00");return isNaN(x)?d:x.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric"})};
+function captureScroll(){
+  const d=document.querySelector("#week .days");
+  const m=document.querySelector("#week .matrix-wrap");
+  if(d)daysScrollLeft=d.scrollLeft;
+  if(m)matrixScrollLeft=m.scrollLeft;
+}
+function restoreScroll(){
+  requestAnimationFrame(()=>{
+    const d=document.querySelector("#week .days");
+    const m=document.querySelector("#week .matrix-wrap");
+    if(d)d.scrollLeft=daysScrollLeft;
+    if(m)m.scrollLeft=matrixScrollLeft;
+  });
+}
 function fix(r,i){
+  captureScroll();
   const cur=r.cells[i];
   const v=prompt(r.name+" · "+dayName(W.days[i])+"\nHH:MM-HH:MM ou Repos (vide = valider)",cur.v);
   if(v===null)return;
   const trimmed=v.trim();
   const nextVal=trimmed?norm(trimmed):cur.v;
-  const valid=!odd(nextVal);
-  r.cells[i]={v:nextVal,ok:trimmed?valid:true};
+  r.cells[i]={v:nextVal,ok:true,manualOk:true};
   saveW();renderWeek();
 }
 function renderWeek(){
+  captureScroll();
   const box=$("week");box.innerHTML="";
   $("thumbs").innerHTML="";photos.forEach(d=>{const i=el("img","",$("thumbs"));i.src=d;i.onclick=()=>zoom(d)});
   $("photoCount").textContent=photos.length?photos.length+" photo(s)":"";
@@ -1008,19 +1022,19 @@ function renderWeek(){
   if(!W)return;
   const nav=el("div","seg",box);
   [["tableau","Tableau"],["jour","Jour"],["personne","Personne"]].forEach(([v,t])=>el("button",view===v?"on":"",nav,t).onclick=()=>{view=v;renderWeek()});
-  const doubts=W.rows.reduce((n,r)=>n+r.cells.filter(c=>!c.ok).length,0);
+  const doubts=W.rows.reduce((n,r)=>n+r.cells.filter(isDoubt).length,0);
   if(doubts&&!weekWarnDismissed){
     const w=el("div","warn",box);
     const span=document.createElement("span");span.textContent=doubts+" case(s) à vérifier. Touchez une case pour valider.";w.appendChild(span);
     const x=el("button","warn-close",w,"×");x.type="button";x.onclick=()=>{weekWarnDismissed=true;renderWeek()};
   }
-  const chips=(list,cur,pick)=>{const c=el("div","days",box);list.forEach((t,i)=>el("button",i===cur?"on":"",c,t).onclick=()=>{pick(i);renderWeek()})};
+  const chips=(list,cur,pick,saveKey)=>{const c=el("div","days",box);list.forEach((t,i)=>el("button",i===cur?"on":"",c,t).onclick=()=>{daysScrollLeft=c.scrollLeft;pick(i);renderWeek()});c.onscroll=()=>{if(saveKey==="days")daysScrollLeft=c.scrollLeft}};
   if(view==="jour"){
-    chips(W.days.map(dayName),day,i=>day=i);
+    chips(W.days.map(dayName),day,i=>day=i,"days");
     const card=el("div","week-card",box);
     const axis=el("div","line axis",card);el("b","",axis,"");const ax=el("div","track",axis);[7,10,13,16,19].forEach(h=>el("i","",ax,h+"h").style.left=(h-7)/14*100+"%");
     [...W.rows].filter(r=>r.cells[day].v!=="Repos").sort((a,b)=>a.cells[day].v.localeCompare(b.cells[day].v)).forEach(r=>{
-      const c=r.cells[day],row=el("div","day-row"+(c.ok?"":" doubt"),card);
+      const c=r.cells[day],doubtCell=isDoubt(c),row=el("div","day-row"+(doubtCell?" doubt":""),card);
       const top=el("div","day-top",row);
       el("b","",top,r.name);
       el("em","",top,c.v.replace("-"," – "));
@@ -1031,12 +1045,12 @@ function renderWeek(){
     el("button","primary",box,"Calculer les pauses de ce jour").onclick=useDay;
   }else if(view==="personne"){
     const cur=Math.max(0,W.rows.findIndex(r=>r.name===who));
-    chips(W.rows.map(r=>r.name),cur,i=>who=W.rows[i].name);
+    chips(W.rows.map(r=>r.name),cur,i=>who=W.rows[i].name,"days");
     const card=el("div","week-card",box);
     const r=W.rows[cur];r.cells.forEach((c,i)=>{
-      const line=el("div","line"+(c.ok?"":" doubt"),card);
+      const doubtCell=isDoubt(c),line=el("div","line"+(doubtCell?" doubt":""),card);
       el("b","",line,dayName(W.days[i]));
-      const pill=el("span","slot-pill"+(c.v==="Repos"?" rest":"")+(c.ok?"":" doubt"),line,c.v.replace("-"," – "));
+      const pill=el("span","slot-pill"+(c.v==="Repos"?" rest":"")+(doubtCell?" doubt":""),line,c.v.replace("-"," – "));
       pill.style.marginInlineStart="auto";
       line.onclick=()=>fix(r,i);
     });
@@ -1051,18 +1065,21 @@ function renderWeek(){
       r.cells.forEach((c,i)=>{
         const td=el("td","",tr);
         const isRest=c.v==="Repos";
-        const pill=el("span","slot-pill"+(isRest?" rest":"")+(c.ok?"":" doubt"),td);
+        const doubtCell=isDoubt(c);
+        const pill=el("span","slot-pill"+(isRest?" rest":"")+(doubtCell?" doubt":""),td);
         pill.textContent=isRest?"—":c.v.replace("-"," – ");
         pill.onclick=()=>fix(r,i);
       });
     });
+    wrap.onscroll=()=>{matrixScrollLeft=wrap.scrollLeft};
   }
+  restoreScroll();
 }
 const ME="ramin";
 function exportICS(){
   const r=W.rows.find(x=>key_(x.name).split(/\s+/)[0]===ME);
   if(!r){alert("Aucune ligne « RAMIN » dans le planning.");return}
-  const bad=r.cells.map((c,i)=>!c.ok||!/^\d{4}-\d\d-\d\d$/.test(W.days[i])?dayName(W.days[i]):null).filter(Boolean);
+  const bad=r.cells.map((c,i)=>isDoubt(c)||!/^\d{4}-\d\d-\d\d$/.test(W.days[i])?dayName(W.days[i]):null).filter(Boolean);
   if(bad.length){alert("À vérifier avant l’export : "+bad.join(", ")+".");return}
   const stamp=new Date().toISOString().replace(/[-:]|\.\d{3}/g,"");
   const events=r.cells.flatMap((c,i)=>{
@@ -1077,7 +1094,7 @@ function exportICS(){
 }
 function useDay(){
   const list=W.rows.map(r=>({r,c:r.cells[day],t:times(r.cells[day].v)}));
-  if(list.some(x=>!x.c.ok)&&!confirm("Des cases de ce jour ne sont pas vérifiées. Continuer ?"))return;
+  if(list.some(x=>isDoubt(x.c))&&!confirm("Des cases de ce jour ne sont pas vérifiées. Continuer ?"))return;
   const first=n=>key_(n).split(/\s+/)[0];
   team.forEach(m=>m.on=false);
   list.filter(x=>x.t).forEach(({r,t})=>{
