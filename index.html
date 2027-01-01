@@ -335,6 +335,7 @@ details .add input,details button:not(.primary){background:var(--surface-elevate
 .days::-webkit-scrollbar{display:none}
 .days button{flex:none;border-radius:999px;padding:7px 14px;font-size:.82rem;color:var(--soft)}
 .days button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.days button.add-day{background:var(--surface-elevated);color:var(--text);border-style:dashed}
 
 .week-card{
   background:var(--surface);
@@ -368,10 +369,12 @@ details .add input,details button:not(.primary){background:var(--surface-elevate
 .bar-track{position:relative;width:100%;height:10px;border-radius:999px;background:var(--line);overflow:hidden}
 .bar-track span{position:absolute;top:0;bottom:0;border-radius:999px;background:var(--slate)}
 
-.axis{cursor:default;padding-top:2px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.axis{cursor:default;padding-top:4px;padding-bottom:10px;border-bottom:1px solid var(--border)}
 .axis:hover{background:none}
-.axis .track{position:relative;flex:1;height:18px;background:none}
-.axis i{position:absolute;top:0;transform:translateX(-50%);font-size:.72rem;font-style:normal;color:var(--soft);font-weight:600}
+.axis .bar-track{height:18px;background:none;overflow:visible}
+.axis .bar-track i{position:absolute;top:0;transform:translateX(-50%);font-size:.72rem;font-style:normal;color:var(--soft);font-weight:600}
+.axis .bar-track i:first-child{transform:none}
+.axis .bar-track i:last-child{transform:translateX(-100%)}
 .doubt{background:var(--doubt);padding-inline:10px}
 
 .matrix-wrap{
@@ -989,6 +992,22 @@ async function analyse(){
   $("run").disabled=false;renderWeek();
 }
 const dayName=d=>{const x=new Date(d+"T12:00");return isNaN(x)?d:x.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric"})};
+function addManualDay(){
+  if(!W)return;
+  const base=W.days[0]||new Date().toLocaleDateString("en-CA");
+  const raw=prompt("Ajouter un jour (AAAA-MM-JJ) :",base);
+  if(raw===null)return;
+  const d=raw.trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||isNaN(new Date(d+"T12:00").getTime())){alert("Date invalide. Format : AAAA-MM-JJ.");return}
+  if(W.days.includes(d)){day=W.days.indexOf(d);renderWeek();return}
+  const at=W.days.findIndex(x=>x>d);
+  const pos=at<0?W.days.length:at;
+  W.days.splice(pos,0,d);
+  W.rows.forEach(r=>{r.cells.splice(pos,0,{v:"Repos",ok:true,manualOk:true})});
+  day=pos;
+  saveW();
+  renderWeek();
+}
 function captureScroll(){
   const d=document.querySelector("#week .days");
   const m=document.querySelector("#week .matrix-wrap");
@@ -1028,11 +1047,20 @@ function renderWeek(){
     const span=document.createElement("span");span.textContent=doubts+" case(s) à vérifier. Touchez une case pour valider.";w.appendChild(span);
     const x=el("button","warn-close",w,"×");x.type="button";x.onclick=()=>{weekWarnDismissed=true;renderWeek()};
   }
-  const chips=(list,cur,pick,saveKey)=>{const c=el("div","days",box);list.forEach((t,i)=>el("button",i===cur?"on":"",c,t).onclick=()=>{daysScrollLeft=c.scrollLeft;pick(i);renderWeek()});c.onscroll=()=>{if(saveKey==="days")daysScrollLeft=c.scrollLeft}};
+  const chips=(list,cur,pick,withAdd)=>{
+    const c=el("div","days",box);
+    list.forEach((t,i)=>el("button",i===cur?"on":"",c,t).onclick=()=>{daysScrollLeft=c.scrollLeft;pick(i);renderWeek()});
+    if(withAdd){
+      const add=el("button","add-day",c,"+ Jour");
+      add.type="button";
+      add.onclick=()=>{daysScrollLeft=c.scrollLeft;addManualDay()};
+    }
+    c.onscroll=()=>{daysScrollLeft=c.scrollLeft};
+  };
   if(view==="jour"){
-    chips(W.days.map(dayName),day,i=>day=i,"days");
+    chips(W.days.map(dayName),day,i=>day=i,true);
     const card=el("div","week-card",box);
-    const axis=el("div","line axis",card);el("b","",axis,"");const ax=el("div","track",axis);[7,10,13,16,19].forEach(h=>el("i","",ax,h+"h").style.left=(h-7)/14*100+"%");
+    const axis=el("div","day-row axis",card);const ax=el("div","bar-track",axis);[7,10,13,16,19].forEach(h=>el("i","",ax,h+"h").style.left=(h-7)/14*100+"%");
     [...W.rows].filter(r=>r.cells[day].v!=="Repos").sort((a,b)=>a.cells[day].v.localeCompare(b.cells[day].v)).forEach(r=>{
       const c=r.cells[day],doubtCell=isDoubt(c),row=el("div","day-row"+(doubtCell?" doubt":""),card);
       const top=el("div","day-top",row);
@@ -1045,7 +1073,7 @@ function renderWeek(){
     el("button","primary",box,"Calculer les pauses de ce jour").onclick=useDay;
   }else if(view==="personne"){
     const cur=Math.max(0,W.rows.findIndex(r=>r.name===who));
-    chips(W.rows.map(r=>r.name),cur,i=>who=W.rows[i].name,"days");
+    chips(W.rows.map(r=>r.name),cur,i=>who=W.rows[i].name,false);
     const card=el("div","week-card",box);
     const r=W.rows[cur];r.cells.forEach((c,i)=>{
       const doubtCell=isDoubt(c),line=el("div","line"+(doubtCell?" doubt":""),card);
