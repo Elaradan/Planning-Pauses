@@ -421,7 +421,7 @@ details .add input,details button:not(.primary){background:var(--surface-elevate
 #viewer img{display:block;width:100%}
 #viewer img.big{width:300%}
 #viewer button{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);border-radius:999px;padding:11px 22px}
-#settings input{width:100%}
+#settings input{width:100%;margin-bottom:10px}
 </style></head><body>
 <header>
   <h1>Réserve</h1>
@@ -432,7 +432,7 @@ details .add input,details button:not(.primary){background:var(--surface-elevate
     <button type="button" class="icon-btn" id="gear" aria-label="Paramètres API">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="3"/>
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l-.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
       </svg>
     </button>
   </div>
@@ -441,7 +441,12 @@ details .add input,details button:not(.primary){background:var(--surface-elevate
 <div class="modal-backdrop" id="settings" hidden>
   <div class="sheetw">
     <div class="sheet-title">Paramètres API</div>
+    <div class="seg" id="providerSeg">
+      <button type="button" class="on" data-p="gemini">Gemini</button>
+      <button type="button" data-p="openai">ChatGPT</button>
+    </div>
     <input type="password" id="key" placeholder="Clé API Gemini" autocomplete="off">
+    <input type="password" id="openaiKey" placeholder="Clé API OpenAI (sk-...)" autocomplete="off">
     <button type="button" class="primary" id="saveKey">Enregistrer</button>
   </div>
 </div>
@@ -817,7 +822,7 @@ render();
 Promise.all(['800 100px "Barlow Condensed"','400 100px Barlow','700 100px Barlow'].map(f=>document.fonts.load(f))).then(render,render);
 </script>
 <script>
-const VMODEL="gemini-3.5-flash",SECTION="ORGANIZATION 2 – RÉSERVE & CAMION";
+const VMODEL="gemini-3.5-flash",OMODEL="gpt-4o-mini",SECTION="ORGANIZATION 2 – RÉSERVE & CAMION";
 let W=null,day=0,view="tableau",who=null,photos=[];
 const saveW=()=>localStorage.setItem("pauses-week",JSON.stringify(W));
 const idb=(mode,fn)=>new Promise((ok,ko)=>{const r=indexedDB.open("pauses",1);r.onupgradeneeded=()=>r.result.createObjectStore("p");r.onerror=()=>ko(r.error);r.onsuccess=()=>{const t=r.result.transaction("p",mode),q=fn(t.objectStore("p"));t.oncomplete=()=>ok(q.result);t.onerror=()=>ko(t.error)}});
@@ -832,7 +837,19 @@ Ne jamais deviner, déduire ni copier une case voisine. Case illisible : "?".`;
 const PASSES=["Méthode : ligne par ligne. Pour chaque personne, suivre sa ligne avec précision de la première à la dernière date.",
 "Méthode : colonne par colonne. Pour chaque date, lire les cases de haut en bas et rattacher chacune à sa ligne.",
 "Méthode : case par case. Vérifier chiffre par chiffre (0/8, 1/7, 3/8, 5/6) et l’alignement ligne/colonne."];
+const getProvider=()=>localStorage.getItem("zara-provider")==="openai"?"openai":"gemini";
+const getOpenAIKey=()=>localStorage.getItem("zara-openai-key")||localStorage.getItem("openai_api_key")||"";
+function setProviderUI(p){document.querySelectorAll("#providerSeg button").forEach(b=>b.classList.toggle("on",b.dataset.p===p))}
+async function askOpenAI(key,hint){
+  const res=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+    body:JSON.stringify({model:OMODEL,temperature:0,response_format:{type:"json_object"},
+      messages:[{role:"user",content:[{type:"text",text:RULES+"\n"+hint+"\nRéponds uniquement en JSON avec les clés days et rows."},...photos.map(d=>({type:"image_url",image_url:{url:d,detail:"high"}}))]}]})});
+  const j=await res.json();
+  if(!res.ok)throw new Error(j.error?.message||"Erreur API "+res.status);
+  return JSON.parse(j.choices?.[0]?.message?.content||"{}");
+}
 async function ask(key,hint,high=true){
+  if(getProvider()==="openai")return askOpenAI(key,hint);
   const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+VMODEL+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
     body:JSON.stringify({contents:[{role:"user",parts:[...photos.map(d=>({inline_data:{mime_type:"image/jpeg",data:d.split(",")[1]}})),{text:RULES+"\n"+hint}]}],
     generationConfig:{temperature:0,responseMimeType:"application/json",responseSchema:SCHEMA,...(high?{mediaResolution:"MEDIA_RESOLUTION_HIGH"}:{})}})});
@@ -855,10 +872,11 @@ function merge(reads){
   return{days:reads[0].days,rows};
 }
 async function analyse(){
-  const key=$("key").value.trim(),st=$("status");
-  if(!key){$("settings").hidden=false;return}
+  const p=getProvider(),key=(p==="openai"?$("openaiKey").value:$("key").value).trim(),st=$("status");
+  if(!key){setProviderUI(p);$("settings").hidden=false;return}
   if(!photos.length){alert("Ajoutez d’abord la photo du planning.");return}
-  localStorage.setItem("pauses-key",key);$("run").disabled=true;weekWarnDismissed=false;
+  if(p==="openai")localStorage.setItem("zara-openai-key",key);else localStorage.setItem("pauses-key",key);
+  $("run").disabled=true;weekWarnDismissed=false;
   try{
     st.textContent="Lecture en cours…";
     const reads=await Promise.all([ask(key,PASSES[0]),ask(key,PASSES[1])]);
@@ -988,11 +1006,20 @@ $("photo").onchange=async()=>{
   $("photo").value="";renderWeek();
 };
 $("run").onclick=analyse;$("ics").onclick=exportICS;
-$("gear").onclick=()=>$("settings").hidden=false;
-$("saveKey").onclick=()=>{localStorage.setItem("pauses-key",$("key").value.trim());$("settings").hidden=true};
+$("providerSeg").onclick=e=>{const b=e.target.closest("button");if(b)setProviderUI(b.dataset.p)};
+$("gear").onclick=()=>{setProviderUI(getProvider());$("settings").hidden=false};
+$("saveKey").onclick=()=>{
+  const p=document.querySelector("#providerSeg button.on")?.dataset.p||"gemini";
+  localStorage.setItem("zara-provider",p);
+  localStorage.setItem("pauses-key",$("key").value.trim());
+  localStorage.setItem("zara-openai-key",$("openaiKey").value.trim());
+  $("settings").hidden=true;
+};
 $("settings").onclick=e=>{if(e.target===$("settings"))$("settings").hidden=true};
 $("clear").onclick=async()=>{if(!confirm("Supprimer la photo et le planning de la semaine ?"))return;W=null;photos=[];localStorage.removeItem("pauses-week");await idb("readwrite",s=>s.delete("photos"));renderWeek()};
 $("key").value=localStorage.getItem("pauses-key")||localStorage.getItem("dictionary_api_key")||"";
+$("openaiKey").value=getOpenAIKey();
+setProviderUI(getProvider());
 try{W=JSON.parse(localStorage.getItem("pauses-week"))}catch(e){}
 $("equipe").open=!D.length;
 renderWeek();
