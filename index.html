@@ -79,11 +79,11 @@ tr:first-child th:first-child{z-index:3}
 #viewer{position:fixed;inset:0;z-index:30;background:#000e;overflow:auto;padding:env(safe-area-inset-top) 0 80px}
 #viewer img{display:block;width:100%}#viewer img.big{width:300%}
 #viewer button{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg)}
-.head-r{display:flex;gap:8px;align-items:center}.head-r i{width:1px;height:18px;background:var(--border);font-style:normal}#gear{width:auto;height:auto;padding:4px 2px;background:none;border:0;border-radius:0;font-size:20px;color:var(--soft)}
+.head-r{display:flex;gap:8px;align-items:center}.head-r i{width:1px;height:18px;background:var(--border);font-style:normal}#gear{display:inline-flex;align-items:center;justify-content:center;width:auto;height:auto;padding:6px;background:none;border:0;border-radius:8px;color:var(--soft)}
 #settings{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:25}
 #settings input{width:100%;margin-top:12px}#settings .sheetw b{font-size:17px}
 </style></head><body>
-<header><h1>Réserve</h1><div class="head-r"><input type="date" id="date"><i></i><button id="gear" aria-label="Réglages">⚙︎</button></div></header>
+<header><h1>Réserve</h1><div class="head-r"><input type="date" id="date"><i></i><button id="gear" type="button" aria-label="Réglages"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div></header>
 <div id="settings" hidden><div class="sheetw"><b>Réglages</b><input type="password" id="key" placeholder="Clé API Gemini" autocomplete="off"><button class="primary" id="saveKey">Enregistrer</button></div></div>
 <div class="pad"><div class="seg"><button id="t1" class="on">Pauses</button><button id="t2">Semaine</button></div></div>
 <main id="plan">
