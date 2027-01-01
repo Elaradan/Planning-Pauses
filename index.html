@@ -312,18 +312,32 @@ details .add input,details button:not(.primary){background:var(--surface-elevate
 .wcol div{height:40px;line-height:40px;text-align:center;font-size:24px;scroll-snap-align:center}
 .sheetw .add button{flex:1;background:var(--surface);border-radius:999px}
 
+.photo-drawer{
+  margin:0 0 12px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:0 16px;
+}
+.photo-drawer summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.photo-drawer[open]{padding-bottom:14px}
 .photo-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .photo-btn,.mini-btn{
   display:inline-flex;align-items:center;gap:6px;
   padding:7px 12px;border-radius:999px;
   font-size:.8rem;font-weight:600;
-  background:var(--surface);border:1px solid var(--border);
+  background:var(--surface-elevated);border:1px solid var(--border);
 }
 .photo-btn.main{background:var(--text);color:var(--bg);border-color:var(--text)}
-.photo-count{font-size:.78rem;color:var(--soft);margin-inline-start:auto}
-#thumbs{display:flex;gap:8px;overflow-x:auto;margin:10px 0}
+.photo-count{font-size:.78rem;color:var(--soft);font-weight:600}
+#thumbs{display:flex;gap:8px;overflow-x:auto;margin:10px 0 0}
 #thumbs img{height:68px;border-radius:10px;border:1px solid var(--border)}
-#status{font-size:.82rem;margin:8px 0;color:var(--soft)}
+#status{font-size:.82rem;margin:8px 0 0;color:var(--soft)}
 #week{margin-top:12px}
 #week .warn{margin:0 0 12px}
 
@@ -500,13 +514,15 @@ details .add input,details button:not(.primary){background:var(--surface-elevate
 </main>
 
 <main id="sem" class="pad" hidden>
-  <div class="photo-bar">
-    <label class="photo-btn">Ajouter la photo<input type="file" id="photo" accept="image/*" multiple hidden></label>
-    <button type="button" class="photo-btn main" id="run">Lire</button>
-    <span class="photo-count" id="photoCount"></span>
-  </div>
-  <div id="thumbs"></div>
-  <div id="status"></div>
+  <details class="photo-drawer" id="photoDrawer">
+    <summary><span>Photo du planning</span><span class="photo-count" id="photoCount"></span></summary>
+    <div class="photo-bar">
+      <label class="photo-btn">Ajouter la photo<input type="file" id="photo" accept="image/*" multiple hidden></label>
+      <button type="button" class="photo-btn main" id="run">Lire</button>
+    </div>
+    <div id="thumbs"></div>
+    <div id="status"></div>
+  </details>
   <div id="week"></div>
   <button type="button" class="primary" id="ics" hidden>Ajouter au calendrier (.ics)</button>
   <details id="equipe">
@@ -704,7 +720,7 @@ function taskMenu(p,s){
   el("button","",o,"Fermer").onclick=()=>o.remove();
 }
 function syncTaskTog(){$("tog").checked=withTasks}
-const TOP=335,BOT=1765,DAY0=420,DAY1=1260;
+const TOP=320,BOT=1760,DAY0=420,DAY1=1260;
 const UI_FONT="'Inter','Vazirmatn',-apple-system,sans-serif";
 function draw(hits,screen){
   const W=1080,H=1920,c=document.createElement("canvas");c.width=W*2;c.height=H*2;const g=c.getContext("2d");g.scale(2,2);
@@ -722,25 +738,24 @@ function draw(hits,screen){
     t=u;
   }
   const names=D.map(p=>(p.short??short(p.n)).toUpperCase());
-  const stepOffset=26;
-  const maxLabelSpan=245;
+  const capH=226,capY=52;
   const nameFont=z=>"800 "+z+"px "+UI_FONT;
-  let size=Math.min(36,Math.floor(col*.34));
+  let size=Math.min(34,Math.floor(col*.31));
   const longest=names.length?names.reduce((a,b)=>a.length>=b.length?a:b):"FATOUMATA";
-  while(size>20){
+  while(size>18){
     g.font=nameFont(size);
-    if(g.measureText(longest).width<=maxLabelSpan)break;
+    if(g.measureText(longest).width<=capH-36)break;
     size--;
   }
   D.forEach((p,i)=>{
     const x=x0+i*col,mid=x+col/2,w=Math.min(col-12,150),bx=mid-w/2;
-    const baseY=TOP-16-(i%2)*stepOffset;
-    g.save();g.translate(mid,baseY);g.rotate(-Math.PI/2);
+    rect(bx,capY,w,capH,"#232323",14);
+    g.save();g.translate(mid,capY+capH-18);g.rotate(-Math.PI/2);
     g.font=nameFont(size);g.fillStyle="#D6D0C4";g.textAlign="left";g.textBaseline="middle";
     if("letterSpacing" in g)g.letterSpacing="-0.045em";
-    g.fillText(names[i],0,0,maxLabelSpan);g.restore();
+    g.fillText(names[i],0,0,capH-36);g.restore();
     if("letterSpacing" in g)g.letterSpacing="0px";
-    if(hits)hits.push({p,x,y:36,w:col,h:TOP-36});
+    if(hits)hits.push({p,x:bx,y:capY,w,h:capH});
     rect(bx,Y(p.s),w,Y(p.e)-Y(p.s),"#2A2A2A",10);
     if(withTasks)segs(p).forEach(s=>{
       const k=(s.cut||s.g).k,y1=Y(s.a)+(s.brA?34:4),y2=Y(s.b)-(s.brB?34:4),room=y2-y1;
@@ -1014,6 +1029,7 @@ async function analyse(){
     }
     W=w;day=Math.max(0,W.days.indexOf(new Date().toLocaleDateString("en-CA")));who=null;view="tableau";saveW();
     st.textContent="";
+    $("photoDrawer").open=false;
   }catch(e){st.textContent="Erreur : "+e.message}
   $("run").disabled=false;renderWeek();
 }
@@ -1070,6 +1086,7 @@ function renderWeek(){
   const box=$("week");box.innerHTML="";
   $("thumbs").innerHTML="";photos.forEach(d=>{const i=el("img","",$("thumbs"));i.src=d;i.onclick=()=>zoom(d)});
   $("photoCount").textContent=photos.length?photos.length+" photo(s)":"";
+  $("photoDrawer").open=!W||!photos.length;
   $("clear").hidden=!W&&!photos.length;$("ics").hidden=!W;
   if(!W)return;
   const nav=el("div","seg",box);
