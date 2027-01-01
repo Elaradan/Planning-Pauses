@@ -775,8 +775,8 @@ function draw(hits,screen){
       if(!flat)g.rotate(-Math.PI/2);
       g.fillStyle="#D6D0C4";g.textAlign="center";g.textBaseline="middle";g.fillText(k,0,0,flat?w-8:room);g.restore();
     });
-    text(hm(p.s),mid,sy+8,22,500,"#A8A297","center",w,"top");
-    text(hm(p.e),mid,ey-8,22,500,"#A8A297","center",w,"bottom");
+    text(hm(p.s),mid,sy+9,22,400,"rgba(214,208,196,.42)","center",w,"top");
+    text(hm(p.e),mid,ey-9,22,400,"rgba(214,208,196,.42)","center",w,"bottom");
     p.br.forEach(b=>{
       const y=Y(b.s),bh=Y(end(b))-y;
       rect(bx,y,w,bh,{L:"#7B5544",S:"#434E78",P:"#5E87B5"}[b.t],6);
