@@ -729,7 +729,7 @@ function draw(hits,screen){
   const rect=(x,y,w,h,f,r)=>{g.fillStyle=f;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r||0):g.rect(x,y,w,h);g.fill()};
   const text=(s,x,y,z,w,f="#D6D0C4",al="center",max,bl="alphabetic")=>{g.font=w+" "+z+"px "+UI_FONT;g.fillStyle=f;g.textAlign=al;g.textBaseline=bl;g.fillText(s,x,y,max)};
   g.fillStyle="#181818";g.fillRect(0,0,W,H);
-  text(shortDateTitle().toUpperCase(),116,66,26,700,"#A8A297","left");
+  text(shortDateTitle().toUpperCase(),W/2,66,26,700,"#A8A297","center");
   rect(116,90,954,1,"#262626");
   for(let t=DAY0;t<=DAY1;t+=60){rect(116,Y(t),954,1,"#262626");text(t/60+"h",56,Y(t)+8,22,500,"#76726a","right")}
   const count=t=>{const on=D.filter(p=>p.s<=t&&p.e>t);return on.length?on.filter(p=>!p.br.some(b=>b.s<=t&&end(b)>t)).length:-1};
@@ -759,10 +759,11 @@ function draw(hits,screen){
     }
     g.font=nameFont;g.fillStyle="#D6D0C4";g.textAlign="center";g.textBaseline="middle";
     if("letterSpacing" in g)g.letterSpacing="-0.035em";
-    g.fillText(names[i],mid,nameY,col+10);
+    g.fillText(names[i],mid,nameY);
     if("letterSpacing" in g)g.letterSpacing="0px";
     if(hits)hits.push({p,x,y:nameY-nameSize*.8,w:col,h:TOP-nameY+nameSize*.6});
-    rect(bx,Y(p.s),w,Y(p.e)-Y(p.s),"#2A2A2A",10);
+    const sy=Y(p.s),ey=Y(p.e);
+    rect(bx,sy,w,ey-sy,"#2A2A2A",10);
     if(withTasks)segs(p).forEach(s=>{
       const k=(s.cut||s.g).k,y1=Y(s.a)+(s.brA?34:4),y2=Y(s.b)-(s.brB?34:4),room=y2-y1;
       if(hits)hits.push({p,seg:s,x:bx,y:Y(s.a),w,h:Y(s.b)-Y(s.a)});
@@ -774,7 +775,8 @@ function draw(hits,screen){
       if(!flat)g.rotate(-Math.PI/2);
       g.fillStyle="#D6D0C4";g.textAlign="center";g.textBaseline="middle";g.fillText(k,0,0,flat?w-8:room);g.restore();
     });
-    text(hm(p.s),mid,Y(p.s)-10,22,500,"#A8A297");text(hm(p.e),mid,Y(p.e)+28,22,500,"#A8A297");
+    text(hm(p.s),mid,sy+8,22,500,"#A8A297","center",w,"top");
+    text(hm(p.e),mid,ey-8,22,500,"#A8A297","center",w,"bottom");
     p.br.forEach(b=>{
       const y=Y(b.s),bh=Y(end(b))-y;
       rect(bx,y,w,bh,{L:"#7B5544",S:"#434E78",P:"#5E87B5"}[b.t],6);
