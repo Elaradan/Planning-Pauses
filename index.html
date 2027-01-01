@@ -720,7 +720,7 @@ function taskMenu(p,s){
   el("button","",o,"Fermer").onclick=()=>o.remove();
 }
 function syncTaskTog(){$("tog").checked=withTasks}
-const TOP=255,BOT=1765,DAY0=420,DAY1=1260;
+const TOP=275,BOT=1765,DAY0=420,DAY1=1260;
 const UI_FONT="'Inter','Vazirmatn',-apple-system,sans-serif";
 function splitNameLines(raw){
   const s=String(raw||"").trim().toUpperCase();
@@ -748,22 +748,32 @@ function draw(hits,screen){
     t=u;
   }
   const names=D.map(p=>p.short??short(p.n));
-  const nameSize=Math.max(22,Math.min(33,Math.floor(col*.27)));
+  const nameSize=Math.max(25,Math.min(36,Math.floor(col*.3)));
   const lineGap=Math.round(nameSize*1.12);
   const nameFont="800 "+nameSize+"px "+UI_FONT;
+  const tierOffset=Math.round(nameSize*2.35);
   D.forEach((p,i)=>{
     const x=x0+i*col,mid=x+col/2,w=Math.min(col-12,150),bx=mid-w/2;
+    const isUpper=i%2===1;
     const lines=splitNameLines(names[i]);
     const blockH=lines.length*lineGap;
-    const baseY=TOP-50-blockH+lineGap/2;
-    const shiftText=hm(p.s).replace(":","")+"–"+hm(p.e).replace(":","");
-    text(shiftText,mid,baseY-lineGap*.95,18,600,"#8A847A","center",col-8);
-    if(i>0)rect(x-1,baseY-lineGap*.4,1,blockH+6,"rgba(214,208,196,.12)");
+    const baseY=(TOP-42-(isUpper?tierOffset:0))-blockH+lineGap/2;
+    const shiftText=hm(p.s)+"–"+hm(p.e);
+    const shiftY=baseY-lineGap*.98;
+    text(shiftText,mid,shiftY,17,600,"#8E887E","center",col+18);
+    g.save();
+    g.strokeStyle="rgba(214,208,196,.18)";
+    g.lineWidth=1;
+    g.beginPath();
+    g.moveTo(mid,baseY+blockH/2+6);
+    g.lineTo(mid,TOP-22);
+    g.stroke();
+    g.restore();
     g.font=nameFont;g.fillStyle="#D6D0C4";g.textAlign="center";g.textBaseline="middle";
     if("letterSpacing" in g)g.letterSpacing="-0.035em";
-    lines.forEach((ln,li)=>g.fillText(ln,mid,baseY+li*lineGap,col-6));
+    lines.forEach((ln,li)=>g.fillText(ln,mid,baseY+li*lineGap,col+14));
     if("letterSpacing" in g)g.letterSpacing="0px";
-    if(hits)hits.push({p,x,y:baseY-lineGap*1.5,w:col,h:TOP-baseY+lineGap*1.2});
+    if(hits)hits.push({p,x,y:shiftY-18,w:col,h:TOP-shiftY+18});
     rect(bx,Y(p.s),w,Y(p.e)-Y(p.s),"#2A2A2A",10);
     if(withTasks)segs(p).forEach(s=>{
       const k=(s.cut||s.g).k,y1=Y(s.a)+(s.brA?34:4),y2=Y(s.b)-(s.brB?34:4),room=y2-y1;
@@ -780,7 +790,8 @@ function draw(hits,screen){
     p.br.forEach(b=>{
       const y=Y(b.s),bh=Y(end(b))-y;
       rect(bx,y,w,bh,{L:"#7B5544",S:"#434E78",P:"#5E87B5"}[b.t],6);
-      text(hm(b.s),mid,y-6,23,700,"#fff","center",w);text(hm(end(b)),mid,y+bh+24,23,700,"#fff","center",w);
+      text(hm(b.s),mid,y-10,22,700,"#fff","center",w);
+      text(hm(end(b)),mid,y+bh+25,22,700,"#fff","center",w);
       if(hits){const hh=Math.max(bh,80);hits.push({p,b,x:bx,y:y+bh/2-hh/2,w,h:hh})}
     });
   });
@@ -904,7 +915,7 @@ $("addBtn").onclick=add;$("new").onkeydown=e=>{if(e.key==="Enter")add()};
 if(!$("date").value)$("date").value=new Date().toLocaleDateString("en-CA");
 $("manualDate").value=$("date").value;
 render();
-Promise.all(['800 32px "Inter"','700 21px "Inter"','500 22px "Inter"'].map(f=>document.fonts.load(f))).then(render,render);
+Promise.all(['800 34px "Inter"','700 21px "Inter"','500 22px "Inter"'].map(f=>document.fonts.load(f))).then(render,render);
 </script>
 <script>
 const VMODEL="gemini-3.5-flash",SECTION="ORGANIZATION 2 – RÉSERVE & CAMION";
