@@ -737,7 +737,7 @@ function draw(hits,screen){
   const Y=m=>TOP+(m-DAY0)/(DAY1-DAY0)*(BOT-TOP);
   const col=954/Math.max(D.length,5),x0=116+(954-col*D.length)/2;
   const rect=(x,y,w,h,f,r)=>{g.fillStyle=f;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r||0):g.rect(x,y,w,h);g.fill()};
-  const text=(s,x,y,z,w,f="#D6D0C4",al="center",max)=>{g.font=w+" "+z+"px "+UI_FONT;g.fillStyle=f;g.textAlign=al;g.fillText(s,x,y,max)};
+  const text=(s,x,y,z,w,f="#D6D0C4",al="center",max,bl="alphabetic")=>{g.font=w+" "+z+"px "+UI_FONT;g.fillStyle=f;g.textAlign=al;g.textBaseline=bl;g.fillText(s,x,y,max)};
   g.fillStyle="#181818";g.fillRect(0,0,W,H);
   for(let t=DAY0;t<=DAY1;t+=60){rect(116,Y(t),954,1,"#262626");text(t/60+"h",56,Y(t)+8,22,500,"#76726a","right")}
   const count=t=>{const on=D.filter(p=>p.s<=t&&p.e>t);return on.length?on.filter(p=>!p.br.some(b=>b.s<=t&&end(b)>t)).length:-1};
@@ -751,29 +751,31 @@ function draw(hits,screen){
   const nameSize=Math.max(25,Math.min(36,Math.floor(col*.3)));
   const lineGap=Math.round(nameSize*1.12);
   const nameFont="800 "+nameSize+"px "+UI_FONT;
-  const tierOffset=Math.round(nameSize*2.35);
+  const tierOffset=Math.round(nameSize*2.25);
   D.forEach((p,i)=>{
     const x=x0+i*col,mid=x+col/2,w=Math.min(col-12,150),bx=mid-w/2;
     const isUpper=i%2===1;
     const lines=splitNameLines(names[i]);
     const blockH=lines.length*lineGap;
-    const baseY=(TOP-42-(isUpper?tierOffset:0))-blockH+lineGap/2;
+    const baseY=(TOP-44-(isUpper?tierOffset:0))-blockH+lineGap/2;
     const shiftText=hm(p.s)+"–"+hm(p.e);
-    const shiftY=baseY-lineGap*.98;
-    text(shiftText,mid,shiftY,17,600,"#8E887E","center",col+18);
+    const shiftY=baseY-lineGap*.58;
+    text(shiftText,mid,shiftY,17,600,"#8E887E","center",col+18,"middle");
+    const lineStart=baseY+blockH/2+6;
+    const lineEnd=isUpper?TOP-20:TOP-28;
     g.save();
-    g.strokeStyle="rgba(214,208,196,.18)";
+    g.strokeStyle="rgba(214,208,196,.2)";
     g.lineWidth=1;
     g.beginPath();
-    g.moveTo(mid,baseY+blockH/2+6);
-    g.lineTo(mid,TOP-22);
+    g.moveTo(mid,lineStart);
+    g.lineTo(mid,lineEnd);
     g.stroke();
     g.restore();
     g.font=nameFont;g.fillStyle="#D6D0C4";g.textAlign="center";g.textBaseline="middle";
     if("letterSpacing" in g)g.letterSpacing="-0.035em";
     lines.forEach((ln,li)=>g.fillText(ln,mid,baseY+li*lineGap,col+14));
     if("letterSpacing" in g)g.letterSpacing="0px";
-    if(hits)hits.push({p,x,y:shiftY-18,w:col,h:TOP-shiftY+18});
+    if(hits)hits.push({p,x,y:shiftY-16,w:col,h:TOP-shiftY+16});
     rect(bx,Y(p.s),w,Y(p.e)-Y(p.s),"#2A2A2A",10);
     if(withTasks)segs(p).forEach(s=>{
       const k=(s.cut||s.g).k,y1=Y(s.a)+(s.brA?34:4),y2=Y(s.b)-(s.brB?34:4),room=y2-y1;
@@ -790,8 +792,8 @@ function draw(hits,screen){
     p.br.forEach(b=>{
       const y=Y(b.s),bh=Y(end(b))-y;
       rect(bx,y,w,bh,{L:"#7B5544",S:"#434E78",P:"#5E87B5"}[b.t],6);
-      text(hm(b.s),mid,y-10,22,700,"#fff","center",w);
-      text(hm(end(b)),mid,y+bh+25,22,700,"#fff","center",w);
+      text(hm(b.s),mid,y-9,22,700,"#fff","center",w,"bottom");
+      text(hm(end(b)),mid,y+bh+9,22,700,"#fff","center",w,"top");
       if(hits){const hh=Math.max(bh,80);hits.push({p,b,x:bx,y:y+bh/2-hh/2,w,h:hh})}
     });
   });
