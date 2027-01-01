@@ -720,11 +720,11 @@ function taskMenu(p,s){
   el("button","",o,"Fermer").onclick=()=>o.remove();
 }
 function syncTaskTog(){$("tog").checked=withTasks}
-const TOP=325,BOT=1765,DAY0=420,DAY1=1260;
+const TOP=255,BOT=1765,DAY0=420,DAY1=1260;
 const UI_FONT="'Inter','Vazirmatn',-apple-system,sans-serif";
 function splitNameLines(raw){
   const s=String(raw||"").trim().toUpperCase();
-  if(s.length<=7)return[s];
+  if(s.length<=8)return[s];
   if(s.includes("-")){
     const p=s.split("-");
     if(p[0].length>=3&&p[1].length>=3)return[p[0]+"-",p.slice(1).join("-")];
@@ -748,19 +748,22 @@ function draw(hits,screen){
     t=u;
   }
   const names=D.map(p=>p.short??short(p.n));
-  const nameSize=Math.max(19,Math.min(28,Math.floor(col*.24)));
-  const lineGap=Math.round(nameSize*1.16);
+  const nameSize=Math.max(22,Math.min(33,Math.floor(col*.27)));
+  const lineGap=Math.round(nameSize*1.12);
   const nameFont="800 "+nameSize+"px "+UI_FONT;
   D.forEach((p,i)=>{
     const x=x0+i*col,mid=x+col/2,w=Math.min(col-12,150),bx=mid-w/2;
-    if(i>0)rect(x-1,58,1,TOP-86,"rgba(214,208,196,.12)");
     const lines=splitNameLines(names[i]);
-    const baseY=TOP-56-(lines.length-1)*lineGap;
+    const blockH=lines.length*lineGap;
+    const baseY=TOP-50-blockH+lineGap/2;
+    const shiftText=hm(p.s).replace(":","")+"–"+hm(p.e).replace(":","");
+    text(shiftText,mid,baseY-lineGap*.95,18,600,"#8A847A","center",col-8);
+    if(i>0)rect(x-1,baseY-lineGap*.4,1,blockH+6,"rgba(214,208,196,.12)");
     g.font=nameFont;g.fillStyle="#D6D0C4";g.textAlign="center";g.textBaseline="middle";
-    if("letterSpacing" in g)g.letterSpacing="-0.03em";
-    lines.forEach((ln,li)=>g.fillText(ln,mid,baseY+li*lineGap,w+14));
+    if("letterSpacing" in g)g.letterSpacing="-0.035em";
+    lines.forEach((ln,li)=>g.fillText(ln,mid,baseY+li*lineGap,col-6));
     if("letterSpacing" in g)g.letterSpacing="0px";
-    if(hits)hits.push({p,x,y:44,w:col,h:TOP-54});
+    if(hits)hits.push({p,x,y:baseY-lineGap*1.5,w:col,h:TOP-baseY+lineGap*1.2});
     rect(bx,Y(p.s),w,Y(p.e)-Y(p.s),"#2A2A2A",10);
     if(withTasks)segs(p).forEach(s=>{
       const k=(s.cut||s.g).k,y1=Y(s.a)+(s.brA?34:4),y2=Y(s.b)-(s.brB?34:4),room=y2-y1;
