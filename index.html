@@ -453,12 +453,10 @@ details .add input,details button:not(.primary){background:var(--surface-elevate
     <div class="seg" id="providerSeg">
       <button type="button" data-p="auto" style="grid-column:1/-1">Auto</button>
       <button type="button" class="on" data-p="gemini">Gemini</button>
-      <button type="button" data-p="openai">ChatGPT</button>
       <button type="button" data-p="groq">Groq</button>
       <button type="button" data-p="openrouter">OpenRouter</button>
     </div>
     <input type="password" id="key" placeholder="Clé API Gemini" autocomplete="off">
-    <input type="password" id="openaiKey" placeholder="Clé API OpenAI (sk-...)" autocomplete="off">
     <input type="password" id="groqKey" placeholder="Clé API Groq (gsk_...)" autocomplete="off">
     <input type="password" id="openrouterKey" placeholder="Clé API OpenRouter (sk-or-...)" autocomplete="off">
     <div class="set-row">
@@ -860,11 +858,11 @@ render();
 Promise.all(['800 100px "Barlow Condensed"','400 100px Barlow','700 100px Barlow'].map(f=>document.fonts.load(f))).then(render,render);
 </script>
 <script>
-const VMODEL="gemini-3.5-flash",OMODEL="gpt-4o-mini",SECTION="ORGANIZATION 2 – RÉSERVE & CAMION";
+const VMODEL="gemini-3.5-flash",SECTION="ORGANIZATION 2 – RÉSERVE & CAMION";
 let W=null,day=0,view="tableau",who=null,photos=[];
 const saveW=()=>localStorage.setItem("pauses-week",JSON.stringify(W));
 const idb=(mode,fn)=>new Promise((ok,ko)=>{const r=indexedDB.open("pauses",1);r.onupgradeneeded=()=>r.result.createObjectStore("p");r.onerror=()=>ko(r.error);r.onsuccess=()=>{const t=r.result.transaction("p",mode),q=fn(t.objectStore("p"));t.oncomplete=()=>ok(q.result);t.onerror=()=>ko(t.error)}});
-const shrink=file=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,3200/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);ok(c.toDataURL("image/jpeg",.92))};i.onerror=()=>ko(new Error("Photo illisible."));i.src=URL.createObjectURL(file)});
+const shrink=file=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,2200/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);ok(c.toDataURL("image/jpeg",.85))};i.onerror=()=>ko(new Error("Photo illisible."));i.src=URL.createObjectURL(file)});
 const SCHEMA={type:"OBJECT",properties:{days:{type:"ARRAY",items:{type:"STRING"}},rows:{type:"ARRAY",items:{type:"OBJECT",properties:{name:{type:"STRING"},cells:{type:"ARRAY",items:{type:"STRING"}}},required:["name","cells"]}}},required:["days","rows"]};
 const RULES=`Photos d’un planning hebdomadaire imprimé : noms en lignes (à gauche), dates en colonnes (en haut).
 Extraire UNIQUEMENT les lignes de la section « ${SECTION} » (réserve / camion). Ignorer toutes les autres sections.
@@ -875,42 +873,69 @@ Ne jamais deviner, déduire ni copier une case voisine. Case illisible : "?".`;
 const PASSES=["Méthode : ligne par ligne. Pour chaque personne, suivre sa ligne avec précision de la première à la dernière date.",
 "Méthode : colonne par colonne. Pour chaque date, lire les cases de haut en bas et rattacher chacune à sa ligne.",
 "Méthode : case par case. Vérifier chiffre par chiffre (0/8, 1/7, 3/8, 5/6) et l’alignement ligne/colonne."];
-const FIELDS={gemini:"key",openai:"openaiKey",groq:"groqKey",openrouter:"openrouterKey"},STORE={gemini:"pauses-key",openai:"zara-openai-key",groq:"zara-groq-key",openrouter:"zara-openrouter-key"};
-const AUTO_ORDER=["gemini","openai","groq","openrouter"],coolUntil={};
+const FIELDS={gemini:"key",groq:"groqKey",openrouter:"openrouterKey"},STORE={gemini:"pauses-key",groq:"zara-groq-key",openrouter:"zara-openrouter-key"};
+const AUTO_ORDER=["gemini","groq","openrouter"],coolUntil={};
 const getProvider=()=>{const p=localStorage.getItem("zara-provider");return p==="auto"||FIELDS[p]?p:"gemini"};
-const fieldKey=p=>$(FIELDS[p]).value.trim();
-const getOpenAIKey=()=>localStorage.getItem("zara-openai-key")||localStorage.getItem("openai_api_key")||"";
+const effectiveKey=p=>($(FIELDS[p])?.value.trim()||localStorage.getItem(STORE[p])||"");
 function setProviderUI(p){document.querySelectorAll("#providerSeg button").forEach(b=>b.classList.toggle("on",b.dataset.p===p))}
-async function askOpenAI(key,hint,model=OMODEL,url="https://api.openai.com/v1/chat/completions"){
-  const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
-    body:JSON.stringify({model,temperature:0,response_format:{type:"json_object"},
-      messages:[{role:"user",content:[{type:"text",text:RULES+"\n"+hint+"\nRéponds uniquement en JSON avec les clés days et rows."},...photos.map(d=>({type:"image_url",image_url:{url:d,detail:"high"}}))]}]})});
-  const j=await res.json();
-  if(!res.ok)throw Object.assign(new Error(j.error?.message||"Erreur API "+res.status),{status:res.status});
-  return JSON.parse(j.choices?.[0]?.message?.content||"{}");
+function parseJsonLoose(txt){
+  const clean=String(txt||"").replace(/^```(?:json)?\s*|\s*```$/gi,"").trim();
+  const m=clean.match(/\{[\s\S]*\}/);
+  return JSON.parse(m?m[0]:clean);
 }
-async function ask(_,hint){
-  const sel=getProvider();
-  if(sel!=="auto")return askOne(sel,fieldKey(sel),hint);
-  let list=AUTO_ORDER.filter(fieldKey);const ready=list.filter(p=>!(coolUntil[p]>Date.now()));if(ready.length)list=ready;
-  let last=new Error("Clé API manquante.");
-  for(const p of list){
-    try{const r=await askOne(p,fieldKey(p),hint);if(!Array.isArray(r.days)||!Array.isArray(r.rows))throw new Error("Réponse invalide.");return r}
-    catch(e){last=e;if(e.status===429||e.status>=500)coolUntil[p]=Date.now()+60000}
+async function askCompat(key,hint,models,url){
+  let lastErr=null;
+  for(const model of models){
+    const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+      body:JSON.stringify({model,temperature:0,
+        messages:[{role:"user",content:[{type:"text",text:RULES+"\n"+hint+"\nRéponds uniquement en JSON valide avec les clés days et rows."},...photos.map(d=>({type:"image_url",image_url:{url:d,detail:"auto"}}))]}]})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok){
+      lastErr=Object.assign(new Error(model+": "+(j.error?.message||"HTTP "+res.status)),{status:res.status});
+      if(res.status===404||res.status===400)continue;
+      throw lastErr;
+    }
+    const raw=j.choices?.[0]?.message?.content;
+    const content=Array.isArray(raw)?raw.map(x=>x.text||"").join(""):raw;
+    const parsed=parseJsonLoose(content);
+    if(!Array.isArray(parsed.days)||!Array.isArray(parsed.rows))throw new Error(model+": JSON incomplet");
+    return parsed;
   }
-  throw last;
+  throw lastErr||new Error("Aucun modèle vision disponible.");
 }
 async function askOne(p,key,hint,high=true){
-  if(p==="openai")return askOpenAI(key,hint);
-  if(p==="groq")return askOpenAI(key,hint,"qwen/qwen3.8-27b","https://api.groq.com/openai/v1/chat/completions");
-  if(p==="openrouter")return askOpenAI(key,hint,"openrouter/free","https://openrouter.ai/api/v1/chat/completions");
+  if(p==="groq")return askCompat(key,hint,["meta-llama/llama-4-scout-17b-16e-instruct","qwen/qwen3.8-27b"],"https://api.groq.com/openai/v1/chat/completions");
+  if(p==="openrouter")return askCompat(key,hint,["openrouter/free","google/gemma-3-27b-it:free","qwen/qwen2.5-vl-72b-instruct:free"],"https://openrouter.ai/api/v1/chat/completions");
   const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+VMODEL+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
     body:JSON.stringify({contents:[{role:"user",parts:[...photos.map(d=>({inline_data:{mime_type:"image/jpeg",data:d.split(",")[1]}})),{text:RULES+"\n"+hint}]}],
     generationConfig:{temperature:0,responseMimeType:"application/json",responseSchema:SCHEMA,...(high?{mediaResolution:"MEDIA_RESOLUTION_HIGH"}:{})}})});
-  const j=await res.json();
-  if(res.status===400&&high&&/media/i.test(j.error?.message))return askOne(p,key,hint,false);
-  if(!res.ok)throw Object.assign(new Error(j.error?.message||"Erreur API "+res.status),{status:res.status});
-  return JSON.parse((j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join(""));
+  const j=await res.json().catch(()=>({}));
+  if(res.status===400&&high&&/media/i.test(j.error?.message||""))return askOne(p,key,hint,false);
+  if(!res.ok)throw Object.assign(new Error(j.error?.message||"HTTP "+res.status),{status:res.status});
+  const parsed=parseJsonLoose((j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join(""));
+  if(!Array.isArray(parsed.days)||!Array.isArray(parsed.rows))throw new Error("JSON incomplet");
+  return parsed;
+}
+async function ask(hint){
+  const sel=getProvider();
+  if(sel!=="auto"){
+    const key=effectiveKey(sel);
+    if(!key)throw new Error(sel+": clé manquante");
+    return askOne(sel,key,hint);
+  }
+  const available=AUTO_ORDER.filter(p=>effectiveKey(p));
+  if(!available.length)throw new Error("Aucune clé API enregistrée.");
+  let list=available.filter(p=>!(coolUntil[p]>Date.now()));
+  if(!list.length)list=available;
+  const errs=[];
+  for(const p of list){
+    try{return await askOne(p,effectiveKey(p),hint)}
+    catch(e){
+      errs.push(p+" ("+(e.status||"err")+": "+e.message+")");
+      if(e.status===429||e.status>=500)coolUntil[p]=Date.now()+60000;
+    }
+  }
+  throw new Error(errs.join(" | "));
 }
 const norm=v=>{v=String(v||"").trim();const m=v.match(/^(\d{1,2})\s*[:hH]\s*(\d{2})?\s*(?:-|–|—|à)\s*(\d{1,2})\s*[:hH]\s*(\d{2})?$/);if(m)return m[1].padStart(2,"0")+":"+(m[2]||"00")+"-"+m[3].padStart(2,"0")+":"+(m[4]||"00");return !v||/^repos$/i.test(v)?"Repos":v.toUpperCase()};
 const times=v=>{const m=v.match(/^(\d\d:\d\d)-(\d\d:\d\d)$/);return m?[m[1],m[2]]:null};
@@ -925,22 +950,39 @@ function merge(reads){
   })}));
   return{days:reads[0].days,rows};
 }
+function persistKeysFromInputs(){
+  Object.keys(FIELDS).forEach(k=>{
+    const val=$(FIELDS[k])?.value.trim();
+    if(val)localStorage.setItem(STORE[k],val);
+  });
+}
 async function analyse(){
-  const p=getProvider(),key=p==="auto"?AUTO_ORDER.map(fieldKey).find(Boolean):fieldKey(p),st=$("status");
-  if(!key){setProviderUI(p);$("settings").hidden=false;return}
+  const p=getProvider(),st=$("status");
+  persistKeysFromInputs();
+  const hasAny=p==="auto"?AUTO_ORDER.some(effectiveKey):!!effectiveKey(p);
+  if(!hasAny){setProviderUI(p);$("settings").hidden=false;return}
   if(!photos.length){alert("Ajoutez d’abord la photo du planning.");return}
-  Object.keys(FIELDS).forEach(k=>{if(fieldKey(k))localStorage.setItem(STORE[k],fieldKey(k))});
   $("run").disabled=true;weekWarnDismissed=false;
   try{
     st.textContent="Lecture en cours…";
-    const reads=await Promise.all([ask(key,PASSES[0]),ask(key,PASSES[1])]);
+    const r1=await ask(PASSES[0]);
+    const reads=[r1];
     let w=merge(reads);
     if(!w.rows.length||!w.days.length)throw new Error("Section réserve / camion introuvable.");
-    if(w.rows.some(r=>r.cells.some(c=>!c.ok))){
+    try{
+      const r2=await ask(PASSES[1]);
+      reads.push(r2);
+      w=merge(reads);
+    }catch(_){}
+    if(reads.length>1&&w.rows.some(r=>r.cells.some(c=>!c.ok))){
       st.textContent="Vérification complémentaire…";
       const doubt=w.rows.map(r=>r.cells.map(c=>!c.ok));
-      reads.push(await ask(key,PASSES[2]));const w3=merge(reads);
-      w3.rows.forEach(r=>r.cells.forEach((c,i)=>{const k=w.rows.findIndex(x=>key_(x.name)===key_(r.name));if(k<0||doubt[k][i])c.ok=false}));w=w3;
+      try{
+        reads.push(await ask(PASSES[2]));
+        const w3=merge(reads);
+        w3.rows.forEach(r=>r.cells.forEach((c,i)=>{const k=w.rows.findIndex(x=>key_(x.name)===key_(r.name));if(k<0||doubt[k][i])c.ok=false}));
+        w=w3;
+      }catch(_){}
     }
     W=w;day=Math.max(0,W.days.indexOf(new Date().toLocaleDateString("en-CA")));who=null;view="tableau";saveW();
     st.textContent="";
@@ -1058,6 +1100,7 @@ function syncBackupMeta(){
   $("backupMeta").textContent=at?"Dernière sauvegarde : "+new Date(at).toLocaleString("fr-FR"):"";
 }
 function exportBackup(){
+  persistKeysFromInputs();
   const payload={
     app:"zara",
     exportedAt:new Date().toISOString(),
@@ -1067,10 +1110,9 @@ function exportBackup(){
       "pauses-tasks":localStorage.getItem("pauses-tasks"),
       "pauses-week":localStorage.getItem("pauses-week"),
       "pauses-key":localStorage.getItem("pauses-key"),
-      "zara-openai-key":localStorage.getItem("zara-openai-key"),
       "zara-groq-key":localStorage.getItem("zara-groq-key"),
       "zara-openrouter-key":localStorage.getItem("zara-openrouter-key"),
-      "zara-provider":localStorage.getItem("zara-provider")
+      "zara-provider":getProvider()
     }
   };
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
@@ -1088,8 +1130,8 @@ function importBackupFile(file){
     try{
       const parsed=JSON.parse(r.result);
       const d=parsed.data||parsed;
-      ["pauses-v1","pauses-team","pauses-tasks","pauses-week","pauses-key","zara-openai-key","zara-groq-key","zara-openrouter-key","zara-provider"].forEach(k=>{
-        if(d[k]!==undefined&&d[k]!==null)localStorage.setItem(k,typeof d[k]==="string"?d[k]:JSON.stringify(d[k]));
+      ["pauses-v1","pauses-team","pauses-tasks","pauses-week","pauses-key","zara-groq-key","zara-openrouter-key","zara-provider"].forEach(k=>{
+        if(d[k]!==undefined&&d[k]!==null&&d[k]!=="")localStorage.setItem(k,typeof d[k]==="string"?d[k]:JSON.stringify(d[k]));
       });
       if(parsed.exportedAt)localStorage.setItem("zara-last-backup",parsed.exportedAt);
       alert("Sauvegarde restaurée.");
@@ -1110,10 +1152,7 @@ $("gear").onclick=()=>{setProviderUI(getProvider());syncTaskTog();syncBackupMeta
 $("saveKey").onclick=()=>{
   const p=document.querySelector("#providerSeg button.on")?.dataset.p||"gemini";
   localStorage.setItem("zara-provider",p);
-  localStorage.setItem("pauses-key",$("key").value.trim());
-  localStorage.setItem("zara-openai-key",$("openaiKey").value.trim());
-  localStorage.setItem("zara-groq-key",$("groqKey").value.trim());
-  localStorage.setItem("zara-openrouter-key",$("openrouterKey").value.trim());
+  persistKeysFromInputs();
   saveTasks();
   $("settings").hidden=true;
 };
@@ -1123,7 +1162,6 @@ $("restoreFile").onchange=e=>{importBackupFile(e.target.files[0]);e.target.value
 $("settings").onclick=e=>{if(e.target===$("settings"))$("settings").hidden=true};
 $("clear").onclick=async()=>{if(!confirm("Supprimer la photo et le planning de la semaine ?"))return;W=null;photos=[];localStorage.removeItem("pauses-week");await idb("readwrite",s=>s.delete("photos"));renderWeek()};
 $("key").value=localStorage.getItem("pauses-key")||localStorage.getItem("dictionary_api_key")||"";
-$("openaiKey").value=getOpenAIKey();
 $("groqKey").value=localStorage.getItem("zara-groq-key")||"";
 $("openrouterKey").value=localStorage.getItem("zara-openrouter-key")||"";
 setProviderUI(getProvider());
