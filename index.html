@@ -451,11 +451,16 @@ details .add input,details button:not(.primary){background:var(--surface-elevate
   <div class="sheetw">
     <div class="sheet-title">Paramètres API</div>
     <div class="seg" id="providerSeg">
+      <button type="button" data-p="auto" style="grid-column:1/-1">Auto</button>
       <button type="button" class="on" data-p="gemini">Gemini</button>
       <button type="button" data-p="openai">ChatGPT</button>
+      <button type="button" data-p="groq">Groq</button>
+      <button type="button" data-p="openrouter">OpenRouter</button>
     </div>
     <input type="password" id="key" placeholder="Clé API Gemini" autocomplete="off">
     <input type="password" id="openaiKey" placeholder="Clé API OpenAI (sk-...)" autocomplete="off">
+    <input type="password" id="groqKey" placeholder="Clé API Groq (gsk_...)" autocomplete="off">
+    <input type="password" id="openrouterKey" placeholder="Clé API OpenRouter (sk-or-...)" autocomplete="off">
     <div class="set-row">
       <label class="switch">Tâches<input type="checkbox" id="tog"></label>
     </div>
@@ -870,25 +875,41 @@ Ne jamais deviner, déduire ni copier une case voisine. Case illisible : "?".`;
 const PASSES=["Méthode : ligne par ligne. Pour chaque personne, suivre sa ligne avec précision de la première à la dernière date.",
 "Méthode : colonne par colonne. Pour chaque date, lire les cases de haut en bas et rattacher chacune à sa ligne.",
 "Méthode : case par case. Vérifier chiffre par chiffre (0/8, 1/7, 3/8, 5/6) et l’alignement ligne/colonne."];
-const getProvider=()=>localStorage.getItem("zara-provider")==="openai"?"openai":"gemini";
+const FIELDS={gemini:"key",openai:"openaiKey",groq:"groqKey",openrouter:"openrouterKey"},STORE={gemini:"pauses-key",openai:"zara-openai-key",groq:"zara-groq-key",openrouter:"zara-openrouter-key"};
+const AUTO_ORDER=["gemini","openai","groq","openrouter"],coolUntil={};
+const getProvider=()=>{const p=localStorage.getItem("zara-provider");return p==="auto"||FIELDS[p]?p:"gemini"};
+const fieldKey=p=>$(FIELDS[p]).value.trim();
 const getOpenAIKey=()=>localStorage.getItem("zara-openai-key")||localStorage.getItem("openai_api_key")||"";
 function setProviderUI(p){document.querySelectorAll("#providerSeg button").forEach(b=>b.classList.toggle("on",b.dataset.p===p))}
-async function askOpenAI(key,hint){
-  const res=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
-    body:JSON.stringify({model:OMODEL,temperature:0,response_format:{type:"json_object"},
+async function askOpenAI(key,hint,model=OMODEL,url="https://api.openai.com/v1/chat/completions"){
+  const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+    body:JSON.stringify({model,temperature:0,response_format:{type:"json_object"},
       messages:[{role:"user",content:[{type:"text",text:RULES+"\n"+hint+"\nRéponds uniquement en JSON avec les clés days et rows."},...photos.map(d=>({type:"image_url",image_url:{url:d,detail:"high"}}))]}]})});
   const j=await res.json();
-  if(!res.ok)throw new Error(j.error?.message||"Erreur API "+res.status);
+  if(!res.ok)throw Object.assign(new Error(j.error?.message||"Erreur API "+res.status),{status:res.status});
   return JSON.parse(j.choices?.[0]?.message?.content||"{}");
 }
-async function ask(key,hint,high=true){
-  if(getProvider()==="openai")return askOpenAI(key,hint);
+async function ask(_,hint){
+  const sel=getProvider();
+  if(sel!=="auto")return askOne(sel,fieldKey(sel),hint);
+  let list=AUTO_ORDER.filter(fieldKey);const ready=list.filter(p=>!(coolUntil[p]>Date.now()));if(ready.length)list=ready;
+  let last=new Error("Clé API manquante.");
+  for(const p of list){
+    try{const r=await askOne(p,fieldKey(p),hint);if(!Array.isArray(r.days)||!Array.isArray(r.rows))throw new Error("Réponse invalide.");return r}
+    catch(e){last=e;if(e.status===429||e.status>=500)coolUntil[p]=Date.now()+60000}
+  }
+  throw last;
+}
+async function askOne(p,key,hint,high=true){
+  if(p==="openai")return askOpenAI(key,hint);
+  if(p==="groq")return askOpenAI(key,hint,"qwen/qwen3.8-27b","https://api.groq.com/openai/v1/chat/completions");
+  if(p==="openrouter")return askOpenAI(key,hint,"openrouter/free","https://openrouter.ai/api/v1/chat/completions");
   const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+VMODEL+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
     body:JSON.stringify({contents:[{role:"user",parts:[...photos.map(d=>({inline_data:{mime_type:"image/jpeg",data:d.split(",")[1]}})),{text:RULES+"\n"+hint}]}],
     generationConfig:{temperature:0,responseMimeType:"application/json",responseSchema:SCHEMA,...(high?{mediaResolution:"MEDIA_RESOLUTION_HIGH"}:{})}})});
   const j=await res.json();
-  if(res.status===400&&high&&/media/i.test(j.error?.message))return ask(key,hint,false);
-  if(!res.ok)throw new Error(j.error?.message||"Erreur API "+res.status);
+  if(res.status===400&&high&&/media/i.test(j.error?.message))return askOne(p,key,hint,false);
+  if(!res.ok)throw Object.assign(new Error(j.error?.message||"Erreur API "+res.status),{status:res.status});
   return JSON.parse((j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join(""));
 }
 const norm=v=>{v=String(v||"").trim();const m=v.match(/^(\d{1,2})\s*[:hH]\s*(\d{2})?\s*(?:-|–|—|à)\s*(\d{1,2})\s*[:hH]\s*(\d{2})?$/);if(m)return m[1].padStart(2,"0")+":"+(m[2]||"00")+"-"+m[3].padStart(2,"0")+":"+(m[4]||"00");return !v||/^repos$/i.test(v)?"Repos":v.toUpperCase()};
@@ -905,10 +926,10 @@ function merge(reads){
   return{days:reads[0].days,rows};
 }
 async function analyse(){
-  const p=getProvider(),key=(p==="openai"?$("openaiKey").value:$("key").value).trim(),st=$("status");
+  const p=getProvider(),key=p==="auto"?AUTO_ORDER.map(fieldKey).find(Boolean):fieldKey(p),st=$("status");
   if(!key){setProviderUI(p);$("settings").hidden=false;return}
   if(!photos.length){alert("Ajoutez d’abord la photo du planning.");return}
-  if(p==="openai")localStorage.setItem("zara-openai-key",key);else localStorage.setItem("pauses-key",key);
+  Object.keys(FIELDS).forEach(k=>{if(fieldKey(k))localStorage.setItem(STORE[k],fieldKey(k))});
   $("run").disabled=true;weekWarnDismissed=false;
   try{
     st.textContent="Lecture en cours…";
@@ -1047,6 +1068,8 @@ function exportBackup(){
       "pauses-week":localStorage.getItem("pauses-week"),
       "pauses-key":localStorage.getItem("pauses-key"),
       "zara-openai-key":localStorage.getItem("zara-openai-key"),
+      "zara-groq-key":localStorage.getItem("zara-groq-key"),
+      "zara-openrouter-key":localStorage.getItem("zara-openrouter-key"),
       "zara-provider":localStorage.getItem("zara-provider")
     }
   };
@@ -1065,7 +1088,7 @@ function importBackupFile(file){
     try{
       const parsed=JSON.parse(r.result);
       const d=parsed.data||parsed;
-      ["pauses-v1","pauses-team","pauses-tasks","pauses-week","pauses-key","zara-openai-key","zara-provider"].forEach(k=>{
+      ["pauses-v1","pauses-team","pauses-tasks","pauses-week","pauses-key","zara-openai-key","zara-groq-key","zara-openrouter-key","zara-provider"].forEach(k=>{
         if(d[k]!==undefined&&d[k]!==null)localStorage.setItem(k,typeof d[k]==="string"?d[k]:JSON.stringify(d[k]));
       });
       if(parsed.exportedAt)localStorage.setItem("zara-last-backup",parsed.exportedAt);
@@ -1089,6 +1112,8 @@ $("saveKey").onclick=()=>{
   localStorage.setItem("zara-provider",p);
   localStorage.setItem("pauses-key",$("key").value.trim());
   localStorage.setItem("zara-openai-key",$("openaiKey").value.trim());
+  localStorage.setItem("zara-groq-key",$("groqKey").value.trim());
+  localStorage.setItem("zara-openrouter-key",$("openrouterKey").value.trim());
   saveTasks();
   $("settings").hidden=true;
 };
@@ -1099,6 +1124,8 @@ $("settings").onclick=e=>{if(e.target===$("settings"))$("settings").hidden=true}
 $("clear").onclick=async()=>{if(!confirm("Supprimer la photo et le planning de la semaine ?"))return;W=null;photos=[];localStorage.removeItem("pauses-week");await idb("readwrite",s=>s.delete("photos"));renderWeek()};
 $("key").value=localStorage.getItem("pauses-key")||localStorage.getItem("dictionary_api_key")||"";
 $("openaiKey").value=getOpenAIKey();
+$("groqKey").value=localStorage.getItem("zara-groq-key")||"";
+$("openrouterKey").value=localStorage.getItem("zara-openrouter-key")||"";
 setProviderUI(getProvider());
 try{W=JSON.parse(localStorage.getItem("pauses-week"))}catch(e){}
 $("equipe").open=!D.length;
