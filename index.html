@@ -670,7 +670,6 @@ const sorted=p=>[...p.br].sort((a,b)=>a.s-b.s);
 const short=n=>n.trim().split(/\s+/)[0];
 let TASKS=["25","Cintrage","Camion","Balayage","Sint","Retour","Préparation","Divers"],withTasks=false;
 const saveTasks=()=>{try{localStorage.setItem("pauses-tasks",JSON.stringify({TASKS,withTasks}))}catch(e){}};
-// Distinct from pause colors: S=#45694B (green), P=#B68442 (amber), L=#A45E2D (terracotta)
 const TINT={"25":"#5E6878",Cintrage:"#7B5EA7",Camion:"#2F6F7E",Balayage:"#5C7A8A",Sint:"#8C4A6E",Retour:"#4A6B82","Préparation":"#3D5A80",Divers:"#6D6875"};
 const EXTRA=["#2F6F7E","#7B5EA7","#3D5A80","#8C4A6E","#5E6878","#4A6B82"];
 const tint=t=>TINT[t]||EXTRA[[...t].reduce((n,c)=>n+c.charCodeAt(0),0)%EXTRA.length];
@@ -780,14 +779,35 @@ function draw(hits,screen){
     text(hm(p.e),mid,ey-9,22,400,"rgba(213,207,196,.46)","center",w,"bottom");
     p.br.forEach(b=>{
       const y=Y(b.s),bh=Y(end(b))-y;
-      rect(bx,y,w,bh,{L:"#A45E2D",S:"#45694B",P:"#B68442"}[b.t],6);
+      const colr={L:"#A45E2D",S:"#45694B",P:"#B68442"}[b.t];
+      rect(bx,y,w,bh,"#1A1A1A",6);
+      g.save();
+      g.beginPath();g.roundRect?g.roundRect(bx,y,w,bh,6):g.rect(bx,y,w,bh);g.clip();
+      g.fillStyle=colr+"24";g.fillRect(bx,y,w,bh);
+      g.strokeStyle=colr+"CC";g.lineWidth=2.5;
+      const step=12;
+      for(let d=-bh;d<w+bh;d+=step){
+        g.beginPath();g.moveTo(bx+d,y+bh);g.lineTo(bx+d+bh,y);g.stroke();
+      }
+      g.restore();
+      g.save();g.strokeStyle=colr+"99";g.lineWidth=1.5;
+      g.beginPath();g.roundRect?g.roundRect(bx,y,w,bh,6):g.rect(bx,y,w,bh);g.stroke();g.restore();
       text(hm(b.s),mid,y-9,22,700,"#D5CFC4","center",w,"bottom");
       text(hm(end(b)),mid,y+bh+9,22,700,"#D5CFC4","center",w,"top");
       if(hits){const hh=Math.max(bh,80);hits.push({p,b,x:bx,y:y+bh/2-hh/2,w,h:hh})}
     });
   });
+  const hatchKey=(x,f,s)=>{
+    rect(x,1846,24,20,"#1A1A1A",4);
+    g.save();g.beginPath();g.roundRect?g.roundRect(x,1846,24,20,4):g.rect(x,1846,24,20);g.clip();
+    g.fillStyle=f+"24";g.fillRect(x,1846,24,20);
+    g.strokeStyle=f+"CC";g.lineWidth=2;
+    for(let d=-20;d<44;d+=7){g.beginPath();g.moveTo(x+d,1866);g.lineTo(x+d+20,1846);g.stroke()}
+    g.restore();
+    text(s,x+34,1865,23,500,"#D5CFC4","left");
+  };
   const key=(x,f,s)=>{rect(x,1846,24,20,f,4);text(s,x+34,1865,23,500,"#D5CFC4","left")};
-  key(90,"#45694B","15 min");key(235,"#B68442","20 min");key(380,"#A45E2D","Déjeuner");
+  hatchKey(90,"#45694B","15 min");hatchKey(235,"#B68442","20 min");hatchKey(380,"#A45E2D","Déjeuner");
   if(screen){
     text("Effectif :",530,1865,23,500,"#8F897E","left");
     key(645,"#45694B","4 et +");key(780,"#B68442","2–3");key(890,"#A45E2D","1");
@@ -880,7 +900,7 @@ $("pdf").onclick=()=>{
   "<</Length "+cmd.length+">>\nstream\n"+cmd+"\nendstream"];
   let out="%PDF-1.4\n";const off=objs.map((o,i)=>{const at=out.length;out+=(i+1)+" 0 obj\n"+o+"\nendobj\n";return at});
   const x=out.length;
-  out+="xref\n0 6\n0000000000 65535 f \n"+off.map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n"+x+"\n%%EOF";
+  out+="xref\n0 6\n0000000000 65535 f \n"+off.map(o=>String(o).padStart(10,"0")+" 0000 n \n").join("")+"trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n"+x+"\n%%EOF";
   send(out,"pauses.pdf","application/pdf");
 };
 $("copy").onclick=()=>{
