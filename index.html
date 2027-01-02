@@ -66,17 +66,31 @@ body{
 }
 button,input,select{font-family:inherit;color:inherit}
 button{
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:12px;
-  padding:9px 13px;
+  background:none;
+  border:0;
+  border-radius:8px;
+  padding:8px 10px;
   font-size:14px;
   font-weight:600;
   cursor:pointer;
-  transition:transform 160ms var(--ease),background-color 180ms var(--ease),border-color 180ms var(--ease),opacity 180ms var(--ease);
+  transition:transform 160ms var(--ease),color 180ms var(--ease),background-color 180ms var(--ease),opacity 180ms var(--ease);
 }
+button:hover:not(:disabled){color:var(--slate)}
+button:focus-visible{outline:1.5px solid var(--slate);outline-offset:2px}
 button:active:not(:disabled){transform:scale(.97)}
-button.primary{width:100%;margin-top:12px;background:var(--text);color:var(--bg);border-color:var(--text);padding:11px 16px;border-radius:999px}
+button.primary{
+  width:100%;
+  margin-top:14px;
+  background:none;
+  color:var(--slate);
+  border:0;
+  border-top:1px solid var(--border);
+  border-bottom:1.5px solid var(--slate);
+  border-radius:0;
+  padding:12px 14px;
+  font-weight:800;
+  letter-spacing:.01em;
+}
 button:disabled{opacity:.42;cursor:default}
 
 header{
@@ -87,8 +101,6 @@ header{
   padding:16px 20px 12px;
   border-bottom:1px solid var(--line);
 }
-.brand-wrap{display:flex;align-items:baseline;gap:8px}
-.cat-no{font-size:.68rem;font-weight:700;letter-spacing:.12em;color:var(--soft)}
 h1{font-size:1.24rem;font-weight:800;letter-spacing:-.045em}
 .head-r{display:flex;align-items:center;gap:8px}
 .date-btn{
@@ -192,22 +204,22 @@ details[open]{padding-bottom:14px}
 .emp span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .emp button{width:32px;padding:5px 0;flex:none;border-radius:10px;background:none}
 .emp button.time{width:66px;font-size:14px;background:none}
-.add{display:flex;gap:8px;margin-top:10px}
+.add{display:flex;gap:10px;margin-top:12px}
 .add input{flex:1}
 .manual-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 10px;border-bottom:1px solid var(--line);font-size:.84rem;font-weight:600;color:var(--soft);position:relative}
 .manual-bar .date-btn{padding:2px 0}
 
-#pop.menu{display:flex;flex-wrap:wrap;gap:7px}
+#pop.menu{display:flex;flex-wrap:wrap;gap:10px}
 #pop.menu .tchip{
   display:inline-flex;align-items:center;gap:7px;
-  background:var(--surface);border:1px solid var(--line);
-  color:var(--text);border-radius:999px;padding:6px 11px;font-size:.8rem;
+  background:none;border:0;
+  color:var(--soft);border-radius:0;padding:5px 2px;font-size:.82rem;font-weight:600;
 }
 .tdot{width:7px;height:7px;border-radius:50%;flex:none}
-.tchip.on{border-color:var(--text);background:var(--muted-soft)}
-.pop-add{display:flex;gap:6px;flex-basis:100%;margin-top:2px}
+.tchip.on{color:var(--slate);font-weight:800;border-bottom:1.5px solid var(--slate)}
+.pop-add{display:flex;gap:8px;flex-basis:100%;margin-top:4px}
 .pop-add input{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:7px 4px;font-size:15px!important;outline:none}
-.pop-add button{padding:7px 12px;border-radius:999px;font-size:.8rem}
+.pop-add button{padding:7px 6px;border-radius:0;font-size:.82rem;font-weight:700;color:var(--slate)}
 
 .sheet{position:relative;margin:0 16px;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:none}
 .sheet canvas{display:block;width:100%}
@@ -236,7 +248,7 @@ details[open]{padding-bottom:14px}
   left:0;right:0;
   bottom:0;
   z-index:50;
-  padding:8px 20px calc(8px + env(safe-area-inset-bottom));
+  padding:10px 20px calc(12px + env(safe-area-inset-bottom));
   background:var(--glass);
   backdrop-filter:blur(16px);
   -webkit-backdrop-filter:blur(16px);
@@ -247,22 +259,23 @@ details[open]{padding-bottom:14px}
   max-width:580px;
   margin:0 auto;
   display:block;
-  background:var(--text);color:var(--bg);
-  border-color:var(--text);
-  border-radius:999px;padding:10px 16px;
-  font-size:.86rem;font-weight:700;
+  background:none;color:var(--slate);
+  border:0;
+  border-bottom:1.5px solid var(--slate);
+  border-radius:0;padding:8px 12px;
+  font-size:.9rem;font-weight:800;
 }
 
 #pop{
   position:fixed;left:16px;right:16px;
-  bottom:calc(74px + env(safe-area-inset-bottom));
+  bottom:calc(78px + env(safe-area-inset-bottom));
   max-width:588px;margin:auto;
-  display:flex;gap:8px;padding:14px;
+  display:flex;gap:10px;padding:14px 16px;
   background:var(--glass);
   backdrop-filter:blur(16px);
   -webkit-backdrop-filter:blur(16px);
   border:1px solid var(--border);
-  border-radius:18px;
+  border-radius:16px;
   z-index:40;
   animation:fadeUp 180ms var(--ease);
 }
@@ -303,19 +316,19 @@ details[open]{padding-bottom:14px}
 .wcol{height:200px;width:80px;overflow-y:scroll;scroll-snap-type:y mandatory;padding:80px 0;scrollbar-width:none;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(#0000,#000 40%,#000 60%,#0000)}
 .wcol::-webkit-scrollbar{display:none}
 .wcol div{height:40px;line-height:40px;text-align:center;font-size:24px;scroll-snap-align:center}
-.sheetw .add button{flex:1;background:none;border-radius:999px}
+.sheetw .add button{flex:1;background:none;border-radius:0;border-bottom:1px solid var(--border)}
 
-.photo-drawer{margin:0 0 10px;border-top:0;padding:0}
+.photo-drawer{margin:0 0 12px;border-top:0;padding:0}
 .photo-drawer summary{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.photo-drawer[open]{padding-bottom:12px}
-.photo-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.photo-drawer[open]{padding-bottom:14px}
+.photo-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 0}
 .photo-btn,.mini-btn{
   display:inline-flex;align-items:center;gap:6px;
-  padding:6px 12px;border-radius:999px;
-  font-size:.78rem;font-weight:600;
-  background:none;border:1px solid var(--border);
+  padding:6px 2px;border-radius:0;
+  font-size:.82rem;font-weight:700;
+  background:none;border:0;border-bottom:1px solid transparent;color:var(--soft);
 }
-.photo-btn.main{background:var(--text);color:var(--bg);border-color:var(--text)}
+.photo-btn.main{color:var(--slate);font-weight:800;border-bottom-color:var(--slate)}
 .photo-count{font-size:.76rem;color:var(--soft);font-weight:600}
 #thumbs{display:flex;gap:8px;overflow-x:auto;margin:10px 0 0}
 #thumbs img{height:64px;border-radius:8px;border:1px solid var(--line)}
@@ -363,31 +376,31 @@ details[open]{padding-bottom:14px}
 .matrix tbody tr:last-child th,.matrix tbody tr:last-child td{border-bottom:0}
 .matrix .name-col{position:sticky;left:0;z-index:3;background:var(--bg);text-align:start;font-weight:700;padding-inline:8px}
 .matrix thead .name-col{background:var(--bg);z-index:4}
-.slot-pill{display:inline-flex;align-items:center;justify-content:center;min-width:64px;padding:4px 7px;border-radius:999px;background:var(--surface);border:0;font-weight:600;font-size:.72rem;cursor:pointer}
+.slot-pill{display:inline-flex;align-items:center;justify-content:center;min-width:64px;padding:4px 7px;border-radius:6px;background:var(--surface);border:0;font-weight:600;font-size:.72rem;cursor:pointer}
 .slot-pill.rest{background:none;color:var(--soft);font-weight:500}
 .slot-pill.doubt{background:var(--doubt);color:var(--err)}
 
 /* Compact API & Settings catalog controls */
-.api-compact{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
-.api-tabs{display:flex;gap:6px;flex-wrap:wrap}
-.api-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:.76rem;background:none;border:1px solid var(--border);color:var(--soft)}
-.api-chip.on{border-color:var(--text);color:var(--text);background:var(--muted-soft)}
+.api-compact{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.api-tabs{display:flex;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:6px}
+.api-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 2px;border-radius:0;font-size:.78rem;background:none;border:0;border-bottom:2px solid transparent;color:var(--soft)}
+.api-chip.on{border-bottom-color:var(--slate);color:var(--slate);font-weight:700;background:none}
 .api-chip i{width:6px;height:6px;border-radius:50%;background:var(--border);display:inline-block}
 .api-chip i.set{background:var(--slate)}
-.api-field-row{display:flex;gap:8px;align-items:center}
+.api-field-row{display:flex;gap:10px;align-items:center}
 .api-field-row input{flex:1;padding:7px 4px;font-size:.86rem}
-.api-mini{padding:5px 9px;border-radius:999px;font-size:.72rem;background:none;border:1px solid var(--border);color:var(--soft)}
+.api-mini{padding:5px 4px;border-radius:0;font-size:.76rem;font-weight:700;background:none;border:0;border-bottom:1px solid var(--border);color:var(--slate)}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
-.set-actions{display:flex;gap:8px}
+.set-actions{display:flex;gap:12px}
 .backup-meta{font-size:.74rem;color:var(--soft);margin-top:6px}
 #clear{width:100%;margin-top:12px;color:var(--err);background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:11px 4px;text-align:start;font-size:.84rem}
 #viewer{position:fixed;inset:0;z-index:110;background:var(--backdrop);backdrop-filter:blur(8px);overflow:auto;padding:env(safe-area-inset-top) 0 84px}
 #viewer img{display:block;width:100%}
 #viewer img.big{width:300%}
-#viewer button{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);border-radius:999px;padding:10px 22px}
+#viewer button{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:none;color:var(--bg);border:0;border-bottom:1.5px solid var(--bg);border-radius:0;padding:8px 18px;font-weight:800}
 </style></head><body>
 <header>
-  <div class="brand-wrap"><span class="cat-no">01</span><h1>Réserve</h1></div>
+  <h1>Zara</h1>
   <div class="head-r">
     <button type="button" class="date-btn" id="dateBtn" aria-label="Choisir la date"></button>
     <input type="date" class="date-proxy" id="date" tabindex="-1">
