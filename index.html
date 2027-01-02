@@ -4,52 +4,52 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Zara">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#D8D2C7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#D5CFC4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1A1A1A" media="(prefers-color-scheme: dark)">
 <title>Zara</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#D8D2C7;
-  --surface:#CCC5B9;
-  --hover:#C0B8AA;
-  --surface-elevated:#E3DDD3;
-  --text:#161616;
-  --soft:#4A4640;
-  --border:rgba(22,22,22,.14);
-  --line:rgba(22,22,22,.08);
-  --slate:#43535D;
-  --muted-soft:rgba(67,83,93,.15);
-  --shadow:rgba(22,22,22,.08);
-  --backdrop:rgba(18,18,18,.44);
-  --glass:rgba(216,210,199,.88);
-  --err:#591C16;
-  --err-bg:#E5C7C2;
-  --err-border:#B67D74;
-  --doubt:rgba(176,134,58,.18);
+  --bg:#D5CFC4;
+  --surface:#C8C1B4;
+  --hover:#BBB3A4;
+  --surface-elevated:#E0DBD1;
+  --text:#1A1A1A;
+  --soft:#4B4741;
+  --border:rgba(26,26,26,.15);
+  --line:rgba(26,26,26,.09);
+  --slate:#45694B;
+  --muted-soft:rgba(69,105,75,.16);
+  --shadow:rgba(26,26,26,.09);
+  --backdrop:rgba(26,26,26,.46);
+  --glass:rgba(213,207,196,.88);
+  --err:#6E381A;
+  --err-bg:#E4C9B8;
+  --err-border:#A45E2D;
+  --doubt:rgba(182,132,66,.22);
   --ease:cubic-bezier(.22,1,.36,1);
 }
 @media(prefers-color-scheme:dark){
   :root{
-    --bg:#141414;
-    --surface:#1F1F1F;
-    --hover:#2A2A2A;
-    --surface-elevated:#272727;
-    --text:#DDD7CC;
-    --soft:#A8A298;
-    --border:rgba(255,255,255,.11);
-    --line:rgba(255,255,255,.06);
-    --slate:#899FAE;
-    --muted-soft:rgba(137,159,174,.18);
-    --shadow:rgba(0,0,0,.42);
-    --backdrop:rgba(0,0,0,.68);
-    --glass:rgba(20,20,20,.88);
-    --err:#F2C4BE;
-    --err-bg:#3A2220;
-    --err-border:#7A3E38;
-    --doubt:rgba(176,134,58,.24);
+    --bg:#1A1A1A;
+    --surface:#242424;
+    --hover:#303030;
+    --surface-elevated:#2C2C2C;
+    --text:#D5CFC4;
+    --soft:#A8A297;
+    --border:rgba(213,207,196,.13);
+    --line:rgba(213,207,196,.07);
+    --slate:#6E9674;
+    --muted-soft:rgba(110,150,116,.2);
+    --shadow:rgba(0,0,0,.45);
+    --backdrop:rgba(0,0,0,.7);
+    --glass:rgba(26,26,26,.88);
+    --err:#E9B996;
+    --err-bg:#3D261A;
+    --err-border:#A45E2D;
+    --doubt:rgba(182,132,66,.26);
   }
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -456,7 +456,7 @@ details .add input,details button:not(.primary){background:var(--surface-elevate
     <button type="button" class="icon-btn" id="gear" aria-label="Paramètres API">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="3"/>
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l-.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l-.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
       </svg>
     </button>
   </div>
@@ -670,8 +670,8 @@ const sorted=p=>[...p.br].sort((a,b)=>a.s-b.s);
 const short=n=>n.trim().split(/\s+/)[0];
 let TASKS=["25","Cintrage","Camion","Balayage","Sint","Retour","Préparation","Divers"],withTasks=false;
 const saveTasks=()=>{try{localStorage.setItem("pauses-tasks",JSON.stringify({TASKS,withTasks}))}catch(e){}};
-const TINT={"25":"#6B6A66",Cintrage:"#7A6B94",Camion:"#567B82",Balayage:"#8A7F58",Sint:"#8C6380",Retour:"#5B7D60","Préparation":"#8F6760",Divers:"#677287"};
-const EXTRA=["#75825E","#6D6A96","#857552","#527A7D","#7E6A85","#6B7868"];
+const TINT={"25":"#5E5C56",Cintrage:"#68587A",Camion:"#45694B",Balayage:"#8E7642",Sint:"#8C5D46",Retour:"#3C5B42","Préparation":"#A45E2D",Divers:"#56524C"};
+const EXTRA=["#45694B","#A45E2D","#B68442","#5E5C56","#6E5C4F","#4F6A57"];
 const tint=t=>TINT[t]||EXTRA[[...t].reduce((n,c)=>n+c.charCodeAt(0),0)%EXTRA.length];
 function segs(p){
   const br=[...p.br].sort((a,b)=>a.s-b.s),out=[];let a=p.s;p.g??=[];
@@ -727,13 +727,13 @@ function draw(hits,screen){
   const Y=m=>TOP+(m-DAY0)/(DAY1-DAY0)*(BOT-TOP);
   const col=954/Math.max(D.length,5),x0=116+(954-col*D.length)/2;
   const rect=(x,y,w,h,f,r)=>{g.fillStyle=f;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r||0):g.rect(x,y,w,h);g.fill()};
-  const text=(s,x,y,z,w,f="#D6D0C4",al="center",max,bl="alphabetic")=>{g.font=w+" "+z+"px "+UI_FONT;g.fillStyle=f;g.textAlign=al;g.textBaseline=bl;g.fillText(s,x,y,max)};
-  g.fillStyle="#181818";g.fillRect(0,0,W,H);
+  const text=(s,x,y,z,w,f="#D5CFC4",al="center",max,bl="alphabetic")=>{g.font=w+" "+z+"px "+UI_FONT;g.fillStyle=f;g.textAlign=al;g.textBaseline=bl;g.fillText(s,x,y,max)};
+  g.fillStyle="#1A1A1A";g.fillRect(0,0,W,H);
   text(shortDateTitle().toUpperCase(),W/2,66,26,700,"#A8A297","center");
-  rect(116,90,954,1,"#262626");
-  for(let t=DAY0;t<=DAY1;t+=60){rect(116,Y(t),954,1,"#262626");text(t/60+"h",56,Y(t)+8,22,500,"#76726a","right")}
+  rect(116,90,954,1,"#2C2C2C");
+  for(let t=DAY0;t<=DAY1;t+=60){rect(116,Y(t),954,1,"#2C2C2C");text(t/60+"h",56,Y(t)+8,22,500,"#7E7970","right")}
   const count=t=>{const on=D.filter(p=>p.s<=t&&p.e>t);return on.length?on.filter(p=>!p.br.some(b=>b.s<=t&&end(b)>t)).length:-1};
-  const tone=n=>n<0?null:n>=4?"#4F6B52":n>=2?"#B0863A":"#B3352F";
+  const tone=n=>n<0?null:n>=4?"#45694B":n>=2?"#B68442":"#A45E2D";
   for(let t=DAY0;screen&&t<DAY1;){
     const f=tone(count(t));let u=t+5;while(u<DAY1&&tone(count(u))===f)u+=5;
     if(f)rect(82,Y(t),8,Y(u)-Y(t),f);
@@ -749,7 +749,7 @@ function draw(hits,screen){
     const nameY=TOP-46-(isUpper?tierOffset:0);
     if(isUpper){
       g.save();
-      g.strokeStyle="rgba(214,208,196,.2)";
+      g.strokeStyle="rgba(213,207,196,.22)";
       g.lineWidth=1;
       g.beginPath();
       g.moveTo(mid,nameY+nameSize*.68);
@@ -757,7 +757,7 @@ function draw(hits,screen){
       g.stroke();
       g.restore();
     }
-    g.font=nameFont;g.fillStyle="#D6D0C4";g.textAlign="center";g.textBaseline="middle";
+    g.font=nameFont;g.fillStyle="#D5CFC4";g.textAlign="center";g.textBaseline="middle";
     if("letterSpacing" in g)g.letterSpacing="-0.035em";
     g.fillText(names[i],mid,nameY);
     if("letterSpacing" in g)g.letterSpacing="0px";
@@ -768,28 +768,28 @@ function draw(hits,screen){
       const k=(s.cut||s.g).k,y1=Y(s.a)+(s.brA?34:4),y2=Y(s.b)-(s.brB?34:4),room=y2-y1;
       if(hits)hits.push({p,seg:s,x:bx,y:Y(s.a),w,h:Y(s.b)-Y(s.a)});
       rect(bx+3,Y(s.a)+1,w-6,Y(s.b)-Y(s.a)-2,tint(k),7);
-      if(s.cut){rect(bx+8,Y(s.a)-1,w-16,2,"#8b867d");text(hm(s.a),mid,Y(s.a)-5,18,500,"#A8A297","center",w);if(hits)hits.push({p,cut:s,x:bx,y:Y(s.a)-24,w,h:48})}
+      if(s.cut){rect(bx+8,Y(s.a)-1,w-16,2,"#8F897E");text(hm(s.a),mid,Y(s.a)-5,18,500,"#A8A297","center",w);if(hits)hits.push({p,cut:s,x:bx,y:Y(s.a)-24,w,h:48})}
       if(room<20)return;
       g.save();g.translate(mid,(y1+y2)/2);g.font="700 21px "+UI_FONT;
       const flat=g.measureText(k).width<=w-8||room<w;
       if(!flat)g.rotate(-Math.PI/2);
-      g.fillStyle="#D6D0C4";g.textAlign="center";g.textBaseline="middle";g.fillText(k,0,0,flat?w-8:room);g.restore();
+      g.fillStyle="#D5CFC4";g.textAlign="center";g.textBaseline="middle";g.fillText(k,0,0,flat?w-8:room);g.restore();
     });
-    text(hm(p.s),mid,sy+9,22,400,"rgba(214,208,196,.42)","center",w,"top");
-    text(hm(p.e),mid,ey-9,22,400,"rgba(214,208,196,.42)","center",w,"bottom");
+    text(hm(p.s),mid,sy+9,22,400,"rgba(213,207,196,.46)","center",w,"top");
+    text(hm(p.e),mid,ey-9,22,400,"rgba(213,207,196,.46)","center",w,"bottom");
     p.br.forEach(b=>{
       const y=Y(b.s),bh=Y(end(b))-y;
-      rect(bx,y,w,bh,{L:"#7B5544",S:"#434E78",P:"#5E87B5"}[b.t],6);
-      text(hm(b.s),mid,y-9,22,700,"#fff","center",w,"bottom");
-      text(hm(end(b)),mid,y+bh+9,22,700,"#fff","center",w,"top");
+      rect(bx,y,w,bh,{L:"#A45E2D",S:"#45694B",P:"#B68442"}[b.t],6);
+      text(hm(b.s),mid,y-9,22,700,"#D5CFC4","center",w,"bottom");
+      text(hm(end(b)),mid,y+bh+9,22,700,"#D5CFC4","center",w,"top");
       if(hits){const hh=Math.max(bh,80);hits.push({p,b,x:bx,y:y+bh/2-hh/2,w,h:hh})}
     });
   });
-  const key=(x,f,s)=>{rect(x,1846,24,20,f,4);text(s,x+34,1865,23,500,"#D6D0C4","left")};
-  key(90,"#434E78","15 min");key(235,"#5E87B5","20 min");key(380,"#7B5544","Déjeuner");
+  const key=(x,f,s)=>{rect(x,1846,24,20,f,4);text(s,x+34,1865,23,500,"#D5CFC4","left")};
+  key(90,"#45694B","15 min");key(235,"#B68442","20 min");key(380,"#A45E2D","Déjeuner");
   if(screen){
-    text("Effectif :",530,1865,23,500,"#8b867d","left");
-    key(645,"#4F6B52","4 et +");key(780,"#B0863A","2–3");key(890,"#B3352F","1");
+    text("Effectif :",530,1865,23,500,"#8F897E","left");
+    key(645,"#45694B","4 et +");key(780,"#B68442","2–3");key(890,"#A45E2D","1");
   }
   return c;
 }
